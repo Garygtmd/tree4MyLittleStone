@@ -1,5 +1,5 @@
 /**
- * 本地音乐。打开页面就尝试播放并循环。
+ * 本地音乐。先把整首下载完，再开始循环播放。
  * 曲目来自 audio/current.json，由上传页写入。
  * 浏览器拦住时，第一次点击、触摸或按键再开始播放。
  * 页面上不再放播放按钮。
@@ -9,9 +9,13 @@ const audio = document.getElementById('sample-music');
 
 if (audio) {
     audio.loop = true;
-    audio.autoplay = true;
+    audio.autoplay = false;
+    audio.preload = 'auto';
 
     let unlockArmed = false;
+    let userUnlocked = false;
+    let readyToPlay = false;
+    let objectUrl = null;
     const unlockEvents = ['pointerdown', 'click', 'touchstart', 'keydown'];
 
     function disarmUnlock() {
@@ -30,14 +34,15 @@ if (audio) {
         }
     }
 
-    function startFromGesture() {
-        if (!audio.getAttribute('src')) return;
+    function startPlayback() {
+        if (!readyToPlay) return;
         const playPromise = audio.play();
         if (playPromise && typeof playPromise.then === 'function') {
             playPromise.then(() => {
                 disarmUnlock();
             }).catch((err) => {
-                console.error('[scene] 音乐没能开始播放', err);
+                console.info('[scene] 音乐还在等一次点击后再播放', err);
+                armUnlock();
             });
             return;
         }
@@ -45,43 +50,87 @@ if (audio) {
     }
 
     function onUnlock() {
+        userUnlocked = true;
         if (!audio.paused) {
             disarmUnlock();
             return;
         }
-        startFromGesture();
+        startPlayback();
+    }
+
+    function waitUntilFullyLoaded() {
+        if (audio.readyState >= HTMLMediaElement.HAVE_ENOUGH_DATA) {
+            return Promise.resolve();
+        }
+        return new Promise((resolve, reject) => {
+            const onReady = () => {
+                cleanup();
+                resolve();
+            };
+            const onError = () => {
+                cleanup();
+                reject(audio.error || new Error('audio load failed'));
+            };
+            const cleanup = () => {
+                audio.removeEventListener('canplaythrough', onReady);
+                audio.removeEventListener('error', onError);
+            };
+            audio.addEventListener('canplaythrough', onReady, { once: true });
+            audio.addEventListener('error', onError, { once: true });
+        });
     }
 
     audio.addEventListener('play', () => {
         disarmUnlock();
     });
 
-    async function boot() {
+    async function resolveSrc() {
         try {
             const res = await fetch('./audio/current.json', { cache: 'no-cache' });
-            if (res.ok) {
-                const data = await res.json();
-                if (data && typeof data.src === 'string' && data.src) {
-                    audio.src = data.src;
-                }
-            }
+            if (!res.ok) return '';
+            const data = await res.json();
+            return data && typeof data.src === 'string' ? data.src : '';
         } catch (err) {
             console.info('[scene] 还没有可播放的音乐', err);
+            return '';
+        }
+    }
+
+    async function boot() {
+        armUnlock();
+        const src = await resolveSrc();
+        if (!src) return;
+
+        try {
+            const res = await fetch(src, { cache: 'force-cache' });
+            if (!res.ok) throw new Error('audio http ' + res.status);
+            const blob = await res.blob();
+            objectUrl = URL.createObjectURL(blob);
+            audio.src = objectUrl;
+        } catch (err) {
+            console.warn('[scene] 整首下载失败，改回直接加载', err);
+            audio.src = src;
         }
 
-        if (!audio.getAttribute('src')) return;
+        audio.load();
+        try {
+            await waitUntilFullyLoaded();
+        } catch (err) {
+            console.error('[scene] 音乐没能加载完', err);
+            return;
+        }
 
-        const bootPlay = audio.play();
-        if (bootPlay && typeof bootPlay.then === 'function') {
-            bootPlay.then(() => {
-                disarmUnlock();
-            }).catch(() => {
-                armUnlock();
-            });
-        } else if (audio.paused) {
-            armUnlock();
+        readyToPlay = true;
+        if (userUnlocked) startPlayback();
+        else {
+            startPlayback();
+            if (audio.paused) armUnlock();
         }
     }
 
     boot();
+
+    window.addEventListener('pagehide', () => {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+    });
 }

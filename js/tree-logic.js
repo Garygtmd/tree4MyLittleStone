@@ -18,6 +18,47 @@ export function photoMaxEdge(isTouch) {
     return isTouch ? 512 : 1024;
 }
 
+/**
+ * 捏合照片停在当前镜头正前方，并按屏幕短边收进画面。
+ * 终点始终在屏幕中心，飞行过程按这个点插值。
+ */
+export function focusPhotoLayout({
+    width,
+    height,
+    fovDeg,
+    cameraX,
+    cameraY,
+    cameraZ,
+    lookX,
+    lookY,
+    lookZ,
+    frameLongEdge = 1.4,
+    fill = 0.78,
+    distance = 15,
+}) {
+    const aspect = Math.max(1e-6, width / Math.max(1, height));
+    const visH = 2 * distance * Math.tan((fovDeg * Math.PI) / 360);
+    const visW = visH * aspect;
+    const maxWorld = Math.min(visW, visH) * fill;
+    const scale = maxWorld / Math.max(1e-6, frameLongEdge);
+
+    let fx = lookX - cameraX;
+    let fy = lookY - cameraY;
+    let fz = lookZ - cameraZ;
+    const flen = Math.hypot(fx, fy, fz) || 1;
+    fx /= flen;
+    fy /= flen;
+    fz /= flen;
+
+    return {
+        x: cameraX + fx * distance,
+        y: cameraY + fy * distance,
+        z: cameraZ + fz * distance,
+        scale,
+        distance,
+    };
+}
+
 export function pickNearestToCenter(candidates) {
     if (!candidates || !candidates.length) return null;
 

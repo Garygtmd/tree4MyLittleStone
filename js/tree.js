@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js?v=split2';
 import { mainGroup, camera, clock } from './scene.js?v=split2';
-import { Particle, particleSystem, registerInstancedMesh } from './particle.js?v=split2';
+import { Particle, particleSystem, registerInstancedMesh } from './particle.js?v=focus2';
 import { createCaneTexture } from './utils.js?v=split2';
 
 let star = null;

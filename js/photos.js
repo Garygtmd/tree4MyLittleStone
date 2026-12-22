@@ -4,9 +4,9 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js?v=split2';
 import { camera, mainGroup } from './scene.js?v=split2';
-import { Particle, particleSystem } from './particle.js?v=split2';
+import { Particle, particleSystem } from './particle.js?v=focus2';
 import { createPlaceholderTexture } from './utils.js?v=split2';
-import { fitPhotoSize, photoMaxEdge, pickNearestToCenter } from './tree-logic.js?v=split2';
+import { fitPhotoSize, photoMaxEdge, pickNearestToCenter } from './tree-logic.js?v=focus2';
 
 /**
  * 黄金角。照片沿螺旋排布时只按高度算角度会退化：

@@ -6,8 +6,8 @@
  * MediaPipe 改成动态加载，避免模块失败时整页停在 Loading Memories。
  */
 import { CONFIG, STATE, treeControlsLocked } from './config.js?v=split2';
-import { pickPhotoNearestCenter } from './photos.js?v=split2';
-import { shouldDetectGesture } from './tree-logic.js?v=split2';
+import { pickPhotoNearestCenter } from './photos.js?v=focus2';
+import { shouldDetectGesture } from './tree-logic.js?v=focus2';
 import { setStatus, setDebug } from './ui.js?v=ios1';
 
 // 与 index.html 的 importmap 同一原因：cdn.jsdelivr.net 在这台机器上连不上，wasm 改走 fastly。版本路径不变。
