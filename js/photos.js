@@ -83,13 +83,33 @@ export function photoCount() {
  * 400 个 404，控制台和 Network 面板直接被刷满。现在改成读一个可选的
  * manifest.json：文件不存在就静默回退到示例图。
  */
+function setLoaderText(text) {
+    const el = document.querySelector('#loader .loader-text');
+    if (el) el.textContent = text;
+}
+
+function waitForMusicReady() {
+    if (window.__treeMusicReady) return Promise.resolve();
+    return new Promise((resolve) => {
+        const done = () => resolve();
+        window.addEventListener('tree-music-ready', done, { once: true });
+        setTimeout(done, 20000);
+    });
+}
+
 export async function loadInitialPhotos() {
+    await waitForMusicReady();
     const local = await readManifest();
 
     if (local.length) {
-        await Promise.all(local.map((name) => loadPhoto(`./images/${name}`)));
+        for (let i = 0; i < local.length; i += 1) {
+            setLoaderText(`照片 ${i + 1}/${local.length}`);
+            await loadTreePhoto(local[i]);
+        }
     } else {
-        await Promise.all(CONFIG.preload.fallbackImages.map((url) => loadPhoto(url)));
+        for (const url of CONFIG.preload.fallbackImages) {
+            await loadPhoto(url);
+        }
     }
 
     // 一张都没加载成功（离线、或者外链图床挂了）就用本地生成的占位图兜底
@@ -99,6 +119,12 @@ export async function loadInitialPhotos() {
             addPhotoToScene(fitTexture(createPlaceholderTexture(i), currentPhotoMaxEdge()));
         }
     }
+}
+
+async function loadTreePhoto(name) {
+    const thumbOk = await loadPhoto(`./images/thumbs/${name}`, name);
+    if (thumbOk) return true;
+    return loadPhoto(`./images/${name}`, name);
 }
 
 async function readManifest() {
@@ -114,13 +140,13 @@ async function readManifest() {
 }
 
 /** 加载一张图；无论成功失败都 resolve，这样调用方可以等「全部尝试完毕」。 */
-function loadPhoto(url) {
+function loadPhoto(url, fileName = '') {
     return new Promise((resolve) => {
         textureLoader.load(
             url,
             (texture) => {
-                addPhotoToScene(fitTexture(texture, currentPhotoMaxEdge()));
-                resolve(true);
+                const groupAdded = addPhotoToScene(fitTexture(texture, currentPhotoMaxEdge()), fileName);
+                resolve(!!groupAdded);
             },
             undefined,
             () => {
@@ -131,7 +157,7 @@ function loadPhoto(url) {
     });
 }
 
-export function addPhotoToScene(texture) {
+export function addPhotoToScene(texture, fileName = '') {
     if (photoCount() >= CONFIG.photos.maxCount) {
         texture.dispose();
         return false;
@@ -159,8 +185,10 @@ export function addPhotoToScene(texture) {
     group.add(frame, photo);
     group.scale.setScalar(PHOTO_TREE_SCALE);
     group.userData.photoMesh = photo;
+    group.userData.photoFile = fileName;
     group.userData.sourceImage = texture.userData.sourceImage || texture.image || null;
     group.userData.textureEdge = Math.max(texture.image?.width || 0, texture.image?.height || 0);
+    group.userData.focusLoading = false;
 
     photoMeshGroup.add(group);
     particleSystem.push(new Particle(group, 'PHOTO'));
@@ -358,9 +386,8 @@ export function pickPhotoNearestCenter() {
     return best ? best.mesh : null;
 }
 
-function ensureFocusTexture(group) {
+function applyFocusTexture(group, source) {
     const photo = group.userData.photoMesh;
-    const source = group.userData.sourceImage;
     if (!photo || !source || !source.width) return;
     if ((group.userData.textureEdge || 0) >= Math.min(FOCUS_MAX_EDGE, Math.max(source.width, source.height))) {
         return;
@@ -382,5 +409,28 @@ function ensureFocusTexture(group) {
     photo.material.map = next;
     photo.material.needsUpdate = true;
     if (prev) prev.dispose();
+    group.userData.sourceImage = source;
     group.userData.textureEdge = Math.max(size.width, size.height);
+}
+
+function ensureFocusTexture(group) {
+    const fileName = group.userData.photoFile;
+    if (fileName && !group.userData.focusLoading) {
+        group.userData.focusLoading = true;
+        textureLoader.load(
+            `./images/${fileName}`,
+            (texture) => {
+                texture.colorSpace = THREE.SRGBColorSpace;
+                applyFocusTexture(group, texture.image);
+                texture.dispose();
+            },
+            undefined,
+            () => {
+                group.userData.focusLoading = false;
+                applyFocusTexture(group, group.userData.sourceImage);
+            }
+        );
+        return;
+    }
+    applyFocusTexture(group, group.userData.sourceImage);
 }

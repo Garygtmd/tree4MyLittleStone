@@ -7,6 +7,17 @@
  */
 const audio = document.getElementById('sample-music');
 
+function setLoaderText(text) {
+    const el = document.querySelector('#loader .loader-text');
+    if (el) el.textContent = text;
+}
+
+function markMusicReady() {
+    if (window.__treeMusicReady) return;
+    window.__treeMusicReady = true;
+    window.dispatchEvent(new Event('tree-music-ready'));
+}
+
 if (audio) {
     audio.loop = true;
     audio.autoplay = false;
@@ -105,12 +116,16 @@ if (audio) {
     async function boot() {
         if (isTreePage) {
             window.addEventListener('tree-experience-start', onExperienceStart);
+            setLoaderText('正在准备音乐');
         } else {
             armUnlock();
         }
 
         const src = await resolveSrc();
-        if (!src) return;
+        if (!src) {
+            markMusicReady();
+            return;
+        }
 
         try {
             const res = await fetch(src, { cache: 'force-cache' });
@@ -128,10 +143,12 @@ if (audio) {
             await waitUntilFullyLoaded();
         } catch (err) {
             console.error('[scene] 音乐没能加载完', err);
+            markMusicReady();
             return;
         }
 
         readyToPlay = true;
+        markMusicReady();
         if (userUnlocked) startPlayback();
         else if (!isTreePage) {
             startPlayback();
@@ -144,4 +161,6 @@ if (audio) {
     window.addEventListener('pagehide', () => {
         if (objectUrl) URL.revokeObjectURL(objectUrl);
     });
+} else {
+    markMusicReady();
 }

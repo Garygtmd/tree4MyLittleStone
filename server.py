@@ -86,6 +86,25 @@ def write_current_music(name: str | None) -> None:
     CURRENT_MUSIC.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
+def write_thumb(path: Path) -> None:
+    try:
+        from PIL import Image, ImageOps
+    except ImportError:
+        return
+    thumb_dir = IMAGE_DIR / "thumbs"
+    thumb_dir.mkdir(parents=True, exist_ok=True)
+    image = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
+    width, height = image.size
+    edge = max(width, height)
+    if edge > 640:
+        scale = 640 / edge
+        image = image.resize(
+            (max(1, round(width * scale)), max(1, round(height * scale))),
+            Image.Resampling.LANCZOS,
+        )
+    image.save(thumb_dir / path.name, format="JPEG", quality=78, optimize=True)
+
+
 def convert_heic_if_needed(path: Path) -> tuple[Path, str | None]:
     if path.suffix.lower() not in {".heic", ".heif"}:
         return path, None
@@ -215,6 +234,7 @@ class Handler(SimpleHTTPRequestHandler):
         dest = unique_path(IMAGE_DIR, filename)
         dest.write_bytes(content)
         dest, note = convert_heic_if_needed(dest)
+        write_thumb(dest)
         names = list_photos()
         if dest.name not in names:
             names.append(dest.name)
@@ -257,6 +277,9 @@ class Handler(SimpleHTTPRequestHandler):
         path = IMAGE_DIR / name
         if path.is_file() and path.name not in SKIP_IMAGE_NAMES:
             path.unlink()
+        thumb = IMAGE_DIR / "thumbs" / name
+        if thumb.is_file():
+            thumb.unlink()
         names = [n for n in list_photos() if n != name]
         write_manifest(names)
         self.send_json(200, {"deleted": name, "photos": names})

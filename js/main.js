@@ -5,9 +5,9 @@ import { CONFIG, STATE, applyQuality, treeControlsLocked } from './config.js?v=s
 import { initScene, composer, controls, mainGroup, clock } from './scene.js?v=split2';
 import { createTree, createDust, updateStar } from './tree.js?v=split2';
 import { createSnow, updateSnow } from './snow.js?v=split2';
-import { initPhotos, loadInitialPhotos, pickPhotoNearestCenter } from './photos.js?v=click1';
+import { initPhotos, loadInitialPhotos, pickPhotoNearestCenter } from './photos.js?v=load1';
 import { updateParticles } from './particle.js?v=focus2';
-import { initUI, hideLoader, setStatus } from './ui.js?v=click1';
+import { initUI, hideLoader, setStatus } from './ui.js?v=load1';
 import { initDemo, isDemoMode, updateDemo } from './demo.js?v=split2';
 import { scatterSteer } from './tree-logic.js?v=focus2';
 
@@ -29,18 +29,24 @@ function boot() {
         initPhotos();
         initUI(startExperience);
 
-        // 先关转圈，再开渲染。第一帧失败也不能把页面留在 Loading Memories。
-        hideLoader();
         animate();
         loadInitialPhotos();
+        waitForMusicThenReveal();
 
         if (isDemoMode()) return;
         armGestureStart();
     } catch (err) {
         console.error('[tree] 启动失败', err);
-    } finally {
         hideLoader();
     }
+}
+
+function waitForMusicThenReveal() {
+    if (window.__treeMusicReady) {
+        hideLoader();
+        return;
+    }
+    window.addEventListener('tree-music-ready', () => hideLoader(), { once: true });
 }
 
 let gesturesReady = null;
@@ -49,19 +55,8 @@ let experienceStarted = false;
 function armGestureStart() {
     const btn = document.getElementById('gesture-start');
     setStatus('点教程里的「开始」后才会申请摄像头');
-
-    // 先在后台把手势模块拉下来，点击时才能立刻申请摄像头。
-    gesturesReady = import('./gestures.js?v=click1')
-        .then((mod) => {
-            mod.prepareGestures().catch((err) => {
-                console.warn('[tree] 手势模型预加载失败', err);
-            });
-            return mod;
-        })
-        .catch((err) => {
-            console.warn('[tree] 手势模块加载失败', err);
-            return null;
-        });
+    // 手势模型等点了开始再加载，避免和音乐、照片抢首次带宽。
+    gesturesReady = null;
 
     if (!btn) return;
     btn.addEventListener('click', () => startExperience());
@@ -88,7 +83,20 @@ function startExperience() {
     if (btn) btn.disabled = true;
     setStatus('正在开启摄像头…');
 
-    Promise.resolve(gesturesReady).then(async (mod) => {
+    const ready = gesturesReady || import('./gestures.js?v=load1')
+        .then((mod) => {
+            mod.prepareGestures().catch((err) => {
+                console.warn('[tree] 手势模型加载失败', err);
+            });
+            return mod;
+        })
+        .catch((err) => {
+            console.warn('[tree] 手势模块加载失败', err);
+            return null;
+        });
+    gesturesReady = ready;
+
+    ready.then(async (mod) => {
         if (!mod) {
             streamPromise.then((stream) => stream.getTracks().forEach((track) => track.stop())).catch(() => {});
             setStatus('手势模块加载失败 · 鼠标仍可操作');

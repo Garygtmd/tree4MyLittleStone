@@ -16,10 +16,8 @@
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap">
-    <link rel="stylesheet" href="css/style.css?v=guide1">
+    <link rel="preload" href="./audio/theme.m4a" as="fetch" crossorigin>
+    <link rel="stylesheet" href="css/style.css?v=load1">
 
     <!--
       原项目从 cdn.jsdelivr.net 加载。这台机器连这个主机会被重置，模块进不来，树就起不来。
@@ -39,7 +37,7 @@
 
     <div id="loader">
         <div class="spinner"></div>
-        <div class="loader-text">Loading Memories</div>
+        <div class="loader-text">正在准备音乐</div>
     </div>
     <!-- 模块脚本失败时也要关掉转圈。这段不依赖 importmap。 -->
     <script>
@@ -51,7 +49,7 @@
             setTimeout(function () {
                 if (loader.parentNode) loader.parentNode.removeChild(loader);
             }, 800);
-        }, 6000);
+        }, 20000);
     </script>
 
     <div id="canvas-container"></div>
@@ -96,11 +94,11 @@
                 没有摄像头或看不到手时，点击照片也能放大查看。<br>
                 拖拽旋转、滚轮缩放仍然可用。
             </p>
-            <button class="upload-btn onboarding-start" id="onboarding-close" type="button">开始</button>
+            <button class="upload-btn onboarding-start" id="onboarding-close" type="button" disabled>音乐准备中</button>
         </div>
     </div>
 
-    <script type="module" src="js/main.js?v=click1"></script>
-    <script type="module" src="js/sample-music.js?v=guide1"></script>
+    <script type="module" src="js/main.js?v=load1"></script>
+    <script type="module" src="js/sample-music.js?v=load1"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@
  * 界面：加载遮罩、上传按钮、首次引导、保存图片、快捷键、状态条。
  */
 import { STATE, treeControlsLocked } from './config.js?v=split2';
-import { handleImageUpload } from './photos.js?v=click1';
+import { handleImageUpload } from './photos.js?v=load1';
 import { saveImage } from './capture.js?v=split2';
 import { isDemoMode } from './demo.js?v=split2';
 
@@ -28,7 +28,10 @@ export function initUI(onExperienceStart) {
     if (saveBtn) saveBtn.addEventListener('click', onSave);
     if (helpBtn) helpBtn.addEventListener('click', () => toggleOnboarding(true));
     if (onboardingClose) {
+        setStartReady(!!window.__treeMusicReady);
+        window.addEventListener('tree-music-ready', () => setStartReady(true));
         onboardingClose.addEventListener('click', () => {
+            if (onboardingClose.disabled) return;
             // 先走开始回调：摄像头和音乐都必须在这次点击里同步发起。
             if (experienceStart) experienceStart();
             toggleOnboarding(false);
@@ -84,6 +87,13 @@ function bindWebcamToggle() {
 function toggleOnboarding(show) {
     if (!onboardingEl) return;
     onboardingEl.hidden = !show;
+}
+
+function setStartReady(ready) {
+    const btn = document.getElementById('onboarding-close');
+    if (!btn) return;
+    btn.disabled = !ready;
+    btn.textContent = ready ? '开始' : '音乐准备中';
 }
 
 /* ---------- 保存图片 ---------- */
