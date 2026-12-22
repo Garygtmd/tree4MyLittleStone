@@ -6,16 +6,16 @@ import { handleImageUpload } from './photos.js?v=focus2';
 import { saveImage } from './capture.js?v=split2';
 import { isDemoMode } from './demo.js?v=split2';
 
-const SEEN_KEY = 'grand-luxury-tree:onboarded';
-
 let statusEl = null;
 let debugEl = null;
 let onboardingEl = null;
+let experienceStart = null;
 
-export function initUI() {
+export function initUI(onExperienceStart) {
     statusEl = document.getElementById('status-info');
     debugEl = document.getElementById('debug-info');
     onboardingEl = document.getElementById('onboarding');
+    experienceStart = typeof onExperienceStart === 'function' ? onExperienceStart : null;
 
     const fileInput = document.getElementById('file-input');
     const folderInput = document.getElementById('folder-input');
@@ -27,13 +27,19 @@ export function initUI() {
     if (folderInput) folderInput.addEventListener('change', handleImageUpload);
     if (saveBtn) saveBtn.addEventListener('click', onSave);
     if (helpBtn) helpBtn.addEventListener('click', () => toggleOnboarding(true));
-    if (onboardingClose) onboardingClose.addEventListener('click', () => toggleOnboarding(false));
+    if (onboardingClose) {
+        onboardingClose.addEventListener('click', () => {
+            // 先走开始回调：摄像头和音乐都必须在这次点击里同步发起。
+            if (experienceStart) experienceStart();
+            toggleOnboarding(false);
+        });
+    }
 
     window.addEventListener('keydown', onKeyDown);
     bindWebcamToggle();
     bindGuoguoEntry();
 
-    if (onboardingEl && !isDemoMode() && !hasSeenOnboarding()) toggleOnboarding(true);
+    if (onboardingEl && !isDemoMode()) toggleOnboarding(true);
 }
 
 function bindWebcamToggle() {
@@ -102,25 +108,9 @@ function bindGuoguoEntry() {
 
 /* ---------- 首次引导 ---------- */
 
-function hasSeenOnboarding() {
-    // 隐私模式下 localStorage 会直接抛异常，读不到就当没看过，无伤大雅
-    try {
-        return localStorage.getItem(SEEN_KEY) === '1';
-    } catch {
-        return false;
-    }
-}
-
 function toggleOnboarding(show) {
     if (!onboardingEl) return;
     onboardingEl.hidden = !show;
-
-    if (show) return;
-    try {
-        localStorage.setItem(SEEN_KEY, '1');
-    } catch {
-        // 存不下就算了，下次再弹一遍也不是什么大问题
-    }
 }
 
 /* ---------- 保存图片 ---------- */
@@ -158,6 +148,10 @@ function onKeyDown(e) {
 
     if (e.key === 'Escape') {
         toggleOnboarding(false);
+        const startBtn = document.getElementById('gesture-start');
+        if (startBtn && document.getElementById('webcam-wrapper')?.hidden) {
+            startBtn.hidden = false;
+        }
         return;
     }
 

@@ -7,7 +7,7 @@ import { createTree, createDust, updateStar } from './tree.js?v=split2';
 import { createSnow, updateSnow } from './snow.js?v=split2';
 import { initPhotos, loadInitialPhotos, pickPhotoNearestCenter } from './photos.js?v=focus2';
 import { updateParticles } from './particle.js?v=focus2';
-import { initUI, hideLoader, setStatus } from './ui.js?v=ios1';
+import { initUI, hideLoader, setStatus } from './ui.js?v=guide1';
 import { initDemo, isDemoMode, updateDemo } from './demo.js?v=split2';
 import { scatterSteer } from './tree-logic.js?v=focus2';
 
@@ -27,7 +27,7 @@ function boot() {
         createDust();
         createSnow();
         initPhotos();
-        initUI();
+        initUI(startExperience);
 
         // 先关转圈，再开渲染。第一帧失败也不能把页面留在 Loading Memories。
         hideLoader();
@@ -43,12 +43,15 @@ function boot() {
     }
 }
 
+let gesturesReady = null;
+let experienceStarted = false;
+
 function armGestureStart() {
     const btn = document.getElementById('gesture-start');
-    setStatus('点「开启手势」后才会申请摄像头');
+    setStatus('点教程里的「开始」后才会申请摄像头');
 
     // 先在后台把手势模块拉下来，点击时才能立刻申请摄像头。
-    const gesturesReady = import('./gestures.js?v=focus2')
+    gesturesReady = import('./gestures.js?v=focus2')
         .then((mod) => {
             mod.prepareGestures().catch((err) => {
                 console.warn('[tree] 手势模型预加载失败', err);
@@ -61,35 +64,51 @@ function armGestureStart() {
         });
 
     if (!btn) return;
+    btn.addEventListener('click', () => startExperience());
+}
 
-    btn.addEventListener('click', () => {
-        if (!navigator.mediaDevices?.getUserMedia) {
-            setStatus('此浏览器不支持摄像头 · 鼠标仍可操作');
+/** 必须在点击回调里同步调用，iOS 才肯弹出摄像头权限并允许播放音乐。 */
+function startExperience() {
+    window.dispatchEvent(new Event('tree-experience-start'));
+
+    const btn = document.getElementById('gesture-start');
+    if (!navigator.mediaDevices?.getUserMedia) {
+        setStatus('此浏览器不支持摄像头 · 鼠标仍可操作');
+        if (btn) btn.hidden = false;
+        return;
+    }
+
+    if (experienceStarted) return;
+    experienceStarted = true;
+
+    const streamPromise = navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 } },
+    });
+
+    if (btn) btn.disabled = true;
+    setStatus('正在开启摄像头…');
+
+    Promise.resolve(gesturesReady).then(async (mod) => {
+        if (!mod) {
+            streamPromise.then((stream) => stream.getTracks().forEach((track) => track.stop())).catch(() => {});
+            setStatus('手势模块加载失败 · 鼠标仍可操作');
+            experienceStarted = false;
+            if (btn) {
+                btn.hidden = false;
+                btn.disabled = false;
+            }
             return;
         }
-
-        // 必须在点击回调里同步发起，iOS 才肯弹出摄像头权限。
-        const streamPromise = navigator.mediaDevices.getUserMedia({
-            video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 } },
-        });
-
-        btn.disabled = true;
-        setStatus('正在开启摄像头…');
-
-        gesturesReady.then(async (mod) => {
-            if (!mod) {
-                streamPromise.then((stream) => stream.getTracks().forEach((track) => track.stop())).catch(() => {});
-                setStatus('手势模块加载失败 · 鼠标仍可操作');
-                btn.disabled = false;
-                return;
-            }
-            const ok = await mod.startGesturesFromUser(streamPromise);
-            if (ok) {
-                btn.hidden = true;
-                return;
-            }
+        const ok = await mod.startGesturesFromUser(streamPromise);
+        if (ok) {
+            if (btn) btn.hidden = true;
+            return;
+        }
+        experienceStarted = false;
+        if (btn) {
+            btn.hidden = false;
             btn.disabled = false;
-        });
+        }
     });
 }
 

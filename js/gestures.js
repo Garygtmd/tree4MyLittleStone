@@ -8,7 +8,7 @@
 import { CONFIG, STATE, treeControlsLocked } from './config.js?v=split2';
 import { pickPhotoNearestCenter } from './photos.js?v=focus2';
 import { shouldDetectGesture } from './tree-logic.js?v=focus2';
-import { setStatus, setDebug } from './ui.js?v=ios1';
+import { setStatus, setDebug } from './ui.js?v=guide1';
 
 // 与 index.html 的 importmap 同一原因：cdn.jsdelivr.net 在这台机器上连不上，wasm 改走 fastly。版本路径不变。
 const WASM_PATH = 'https://fastly.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm';

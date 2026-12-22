@@ -1,7 +1,7 @@
 /**
  * 本地音乐。先把整首下载完，再开始循环播放。
  * 曲目来自 audio/current.json，由上传页写入。
- * 浏览器拦住时，第一次点击、触摸或按键再开始播放。
+ * 树页等教程「开始」后再播；果果页仍等第一次点击。
  * 页面上不再放播放按钮。
  * 不碰照片、旋转、手势和猫。
  */
@@ -12,6 +12,7 @@ if (audio) {
     audio.autoplay = false;
     audio.preload = 'auto';
 
+    const isTreePage = document.body?.dataset?.page === 'tree';
     let unlockArmed = false;
     let userUnlocked = false;
     let readyToPlay = false;
@@ -58,6 +59,11 @@ if (audio) {
         startPlayback();
     }
 
+    function onExperienceStart() {
+        userUnlocked = true;
+        startPlayback();
+    }
+
     function waitUntilFullyLoaded() {
         if (audio.readyState >= HTMLMediaElement.HAVE_ENOUGH_DATA) {
             return Promise.resolve();
@@ -97,7 +103,12 @@ if (audio) {
     }
 
     async function boot() {
-        armUnlock();
+        if (isTreePage) {
+            window.addEventListener('tree-experience-start', onExperienceStart);
+        } else {
+            armUnlock();
+        }
+
         const src = await resolveSrc();
         if (!src) return;
 
@@ -122,7 +133,7 @@ if (audio) {
 
         readyToPlay = true;
         if (userUnlocked) startPlayback();
-        else {
+        else if (!isTreePage) {
             startPlayback();
             if (audio.paused) armUnlock();
         }
