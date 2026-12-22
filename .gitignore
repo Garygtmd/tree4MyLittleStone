@@ -1,0 +1,13 @@
+venv/
+__pycache__/
+*.pyc
+
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+node_modules/
+
+server.log
+images-original/

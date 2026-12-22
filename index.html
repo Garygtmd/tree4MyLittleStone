@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D 圣诞树</title>
+    <meta name="description" content="用手势和照片点亮的 3D 粒子圣诞树，基于 Three.js 与 MediaPipe。">
+    <meta name="theme-color" content="#050d1a">
+
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="3D 圣诞树">
+    <meta property="og:description" content="挥挥手就能让这棵粒子圣诞树炸裂成星云，还能把你的照片挂上去。Three.js + MediaPipe，纯前端。">
+    <meta property="og:url" content="https://garygtmd.github.io/tree4MyLittleStone/">
+    <meta property="og:image" content="https://garygtmd.github.io/tree4MyLittleStone/assets/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap">
+    <link rel="stylesheet" href="css/style.css?v=ios1">
+
+    <!--
+      原项目从 cdn.jsdelivr.net 加载。这台机器连这个主机会被重置，模块进不来，树就起不来。
+      换成 jsDelivr 的 fastly 主机，仍是 three@0.160.0 和 @mediapipe/tasks-vision@0.10.3，仍是 importmap，没有换框架。
+    -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://fastly.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://fastly.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+            "@mediapipe/tasks-vision": "https://fastly.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/+esm"
+        }
+    }
+    </script>
+</head>
+<body data-page="tree">
+
+    <div id="loader">
+        <div class="spinner"></div>
+        <div class="loader-text">Loading Memories</div>
+    </div>
+    <!-- 模块脚本失败时也要关掉转圈。这段不依赖 importmap。 -->
+    <script>
+        setTimeout(function () {
+            var loader = document.getElementById('loader');
+            if (!loader) return;
+            loader.style.opacity = '0';
+            loader.style.pointerEvents = 'none';
+            setTimeout(function () {
+                if (loader.parentNode) loader.parentNode.removeChild(loader);
+            }, 800);
+        }, 6000);
+    </script>
+
+    <div id="canvas-container"></div>
+
+    <div id="ui-layer">
+        <h1>Merry Christmas</h1>
+        <audio id="sample-music" loop autoplay preload="auto"></audio>
+        <a class="page-link" href="./guoguo.html">果果</a>
+    </div>
+
+    <div id="webcam-wrapper" hidden>
+        <video id="webcam" autoplay playsinline muted></video>
+        <button id="webcam-hide" type="button">隐藏</button>
+        <div id="debug-info">—</div>
+        <div id="status-info">手势准备中</div>
+    </div>
+    <button id="gesture-start" type="button">开启手势</button>
+    <button id="webcam-show" type="button" hidden>显示手势</button>
+
+    <script type="module" src="js/main.js?v=ios1"></script>
+    <script type="module" src="js/sample-music.js?v=split2"></script>
+</body>
+</html>

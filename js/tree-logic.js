@@ -1,0 +1,53 @@
+/**
+ * 树页可单测的纯函数：照片缩图、捏合选图、散开摇杆、手势降频。
+ */
+
+export function fitPhotoSize(width, height, maxEdge) {
+    const w = Math.max(1, width | 0);
+    const h = Math.max(1, height | 0);
+    const edge = Math.max(w, h);
+    if (!maxEdge || edge <= maxEdge) return { width: w, height: h };
+    const scale = maxEdge / edge;
+    return {
+        width: Math.max(1, Math.round(w * scale)),
+        height: Math.max(1, Math.round(h * scale)),
+    };
+}
+
+export function photoMaxEdge(isTouch) {
+    return isTouch ? 512 : 1024;
+}
+
+export function pickNearestToCenter(candidates) {
+    if (!candidates || !candidates.length) return null;
+
+    const facing = candidates.filter((item) => item.onScreen && item.facing);
+    const pool = facing.length ? facing : candidates;
+
+    let best = pool[0];
+    let bestD = best.x * best.x + best.y * best.y;
+    for (let i = 1; i < pool.length; i += 1) {
+        const item = pool[i];
+        const d = item.x * item.x + item.y * item.y;
+        if (d < bestD) {
+            best = item;
+            bestD = d;
+        }
+    }
+    return best;
+}
+
+export function scatterSteer(handX, handY, deadzone = 0.16) {
+    return { x: axisSteer(handX, deadzone), y: axisSteer(handY, deadzone) };
+}
+
+function axisSteer(value, deadzone) {
+    const mag = Math.abs(value);
+    if (mag <= deadzone) return 0;
+    const t = Math.min(1, (mag - deadzone) / Math.max(1e-6, 1 - deadzone));
+    return Math.sign(value) * t * t;
+}
+
+export function shouldDetectGesture(now, lastDetectAt, intervalMs) {
+    return now - lastDetectAt >= intervalMs;
+}

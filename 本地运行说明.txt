@@ -1,0 +1,11 @@
+tree4MyLittleStone
+
+不要直接双击 index.html。在这个文件夹运行：
+
+python server.py
+
+电脑打开：
+http://localhost:8766/upload
+http://localhost:8766/
+
+手机和电脑连同一个 Wi-Fi，把 localhost 换成电脑的局域网地址。

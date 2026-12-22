@@ -1,0 +1,21 @@
+/* 猫前景。单独一页，不再叠在圣诞树画布上。
+   不接收指针。点猫、滑动仍由程序按画布像素判断。 */
+#cat-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    background: none;
+    overflow: hidden;
+}
+
+#cat-layer canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    pointer-events: none;
+    background: none;
+}

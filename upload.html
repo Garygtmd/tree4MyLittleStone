@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>上传照片和音乐</title>
+    <meta name="theme-color" content="#050d1a">
+    <style>
+        :root {
+            --bg: #050d1a;
+            --text: #f4efe4;
+            --muted: #c8c0b0;
+            --gold: #d4af67;
+            --gold-ink: #1a1408;
+            --line: rgba(212, 175, 103, 0.28);
+        }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; min-height: 100%; }
+        body {
+            font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+        }
+        main {
+            max-width: 520px;
+            margin: 0 auto;
+            padding: 28px 18px 56px;
+        }
+        h1 {
+            margin: 0 0 8px;
+            font-size: 26px;
+            font-weight: 650;
+        }
+        h2 {
+            margin: 28px 0 10px;
+            font-size: 16px;
+            font-weight: 650;
+            color: var(--gold);
+        }
+        p { margin: 0; line-height: 1.55; color: var(--muted); }
+        .lead { margin-bottom: 8px; }
+        label.pick, a.preview, button.send, button.ghost {
+            display: block;
+            width: 100%;
+            text-align: center;
+            text-decoration: none;
+            border: 0;
+            border-radius: 14px;
+            padding: 16px;
+            font-size: 18px;
+            font-weight: 650;
+        }
+        label.pick, button.send, a.preview {
+            background: var(--gold);
+            color: var(--gold-ink);
+        }
+        button.ghost {
+            margin-top: 10px;
+            background: transparent;
+            color: var(--text);
+            border: 1px solid var(--line);
+        }
+        label.pick { margin: 18px 0 10px; }
+        a.preview { margin-top: 22px; }
+        input[type=file] { display: none; }
+        button:disabled, label.pick.is-busy { opacity: .45; pointer-events: none; }
+        #status { min-height: 1.5em; margin-top: 14px; color: var(--text); }
+        ul { list-style: none; margin: 0; padding: 0; }
+        li {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--line);
+            word-break: break-all;
+        }
+        li span { flex: 1; }
+        li button {
+            flex: none;
+            border: 0;
+            background: transparent;
+            color: var(--gold);
+            font-size: 15px;
+            padding: 6px 0;
+        }
+        .empty { color: var(--muted); padding: 8px 0; }
+        .thumbs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .thumbs img {
+            width: 100%;
+            aspect-ratio: 1;
+            object-fit: cover;
+            border-radius: 8px;
+            background: #122033;
+        }
+    </style>
+</head>
+<body>
+<main>
+    <h1>上传照片和音乐</h1>
+    <p class="lead">手机和电脑连同一个 Wi-Fi。选好素材后传到这台电脑，圣诞树会换成这些照片和这首歌。</p>
+
+    <h2>照片</h2>
+    <p>可一次选多张。苹果手机若传出 HEIC，电脑会尽量转成 JPG。</p>
+    <label class="pick" id="photo-pick">选择照片
+        <input id="photo-input" type="file" accept="image/*,.heic,.heif" multiple>
+    </label>
+    <button class="send" id="photo-send" type="button" disabled>上传照片</button>
+    <ul id="photo-list"></ul>
+    <div class="thumbs" id="photo-thumbs"></div>
+
+    <h2>音乐</h2>
+    <p>新上传的一首会替换当前音乐。支持 mp3、m4a、wav、aac、ogg。</p>
+    <label class="pick" id="music-pick">选择音乐
+        <input id="music-input" type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.flac">
+    </label>
+    <button class="send" id="music-send" type="button" disabled>上传音乐</button>
+    <ul id="music-list"></ul>
+
+    <p id="status"></p>
+    <a class="preview" href="./index.html">打开圣诞树看看</a>
+</main>
+<script>
+const statusEl = document.getElementById('status');
+const photoInput = document.getElementById('photo-input');
+const musicInput = document.getElementById('music-input');
+const photoSend = document.getElementById('photo-send');
+const musicSend = document.getElementById('music-send');
+
+photoInput.addEventListener('change', () => {
+    photoSend.disabled = !photoInput.files.length;
+    statusEl.textContent = photoInput.files.length ? ('已选 ' + photoInput.files.length + ' 张照片') : '';
+});
+musicInput.addEventListener('change', () => {
+    musicSend.disabled = !musicInput.files.length;
+    statusEl.textContent = musicInput.files.length ? ('已选音乐：' + musicInput.files[0].name) : '';
+});
+
+async function refresh() {
+    const res = await fetch('/api/status', { cache: 'no-cache' });
+    const data = await res.json();
+    renderPhotos(data.photos || []);
+    renderMusic(data.music);
+}
+
+function renderPhotos(photos) {
+    const list = document.getElementById('photo-list');
+    const thumbs = document.getElementById('photo-thumbs');
+    list.innerHTML = '';
+    thumbs.innerHTML = '';
+    if (!photos.length) {
+        list.innerHTML = '<li class="empty">还没有照片</li>';
+        return;
+    }
+    for (const name of photos) {
+        const li = document.createElement('li');
+        const span = document.createElement('span');
+        span.textContent = name;
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.textContent = '删除';
+        del.addEventListener('click', () => removeItem('photo', name));
+        li.append(span, del);
+        list.appendChild(li);
+
+        const img = document.createElement('img');
+        img.src = './images/' + encodeURIComponent(name) + '?t=' + Date.now();
+        img.alt = name;
+        thumbs.appendChild(img);
+    }
+}
+
+function renderMusic(music) {
+    const list = document.getElementById('music-list');
+    list.innerHTML = '';
+    if (!music) {
+        list.innerHTML = '<li class="empty">还没有音乐</li>';
+        return;
+    }
+    const li = document.createElement('li');
+    const span = document.createElement('span');
+    span.textContent = music;
+    li.appendChild(span);
+    list.appendChild(li);
+}
+
+async function uploadFiles(kind, files) {
+    let ok = 0;
+    for (const item of files) {
+        statusEl.textContent = '正在上传 ' + item.name + ' …';
+        const body = new FormData();
+        body.append('kind', kind);
+        body.append('file', item, item.name);
+        const res = await fetch('/api/upload', { method: 'POST', body });
+        const data = await res.json();
+        if (!res.ok) {
+            throw new Error(data.error || ('上传失败 ' + res.status));
+        }
+        ok += 1;
+        if (data.note) statusEl.textContent = data.note;
+    }
+    return ok;
+}
+
+photoSend.addEventListener('click', async () => {
+    if (!photoInput.files.length) return;
+    photoSend.disabled = true;
+    try {
+        const ok = await uploadFiles('photo', photoInput.files);
+        statusEl.textContent = '照片上传完成，共 ' + ok + ' 张';
+        photoInput.value = '';
+        await refresh();
+    } catch (err) {
+        statusEl.textContent = err.message;
+        photoSend.disabled = false;
+        await refresh();
+    }
+});
+
+musicSend.addEventListener('click', async () => {
+    if (!musicInput.files.length) return;
+    musicSend.disabled = true;
+    try {
+        await uploadFiles('music', [musicInput.files[0]]);
+        statusEl.textContent = '音乐已换上：' + musicInput.files[0].name;
+        musicInput.value = '';
+        await refresh();
+    } catch (err) {
+        statusEl.textContent = err.message;
+        musicSend.disabled = !musicInput.files.length;
+        await refresh();
+    }
+});
+
+async function removeItem(kind, name) {
+    statusEl.textContent = '正在删除 ' + name + ' …';
+    const res = await fetch('/api/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind, name }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+        statusEl.textContent = data.error || '删除失败';
+        return;
+    }
+    statusEl.textContent = '已删除 ' + name;
+    await refresh();
+}
+
+refresh().catch((err) => {
+    statusEl.textContent = '读不到已上传列表：' + err.message;
+});
+</script>
+</body>
+</html>
