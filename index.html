@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D 圣诞树</title>
+    <title>小石同学圣诞快乐</title>
     <meta name="description" content="用手势和照片点亮的 3D 粒子圣诞树，基于 Three.js 与 MediaPipe。">
     <meta name="theme-color" content="#050d1a">
 
     <meta property="og:type" content="website">
-    <meta property="og:title" content="3D 圣诞树">
+    <meta property="og:title" content="小石同学圣诞快乐">
     <meta property="og:description" content="挥挥手就能让这棵粒子圣诞树炸裂成星云，还能把你的照片挂上去。Three.js + MediaPipe，纯前端。">
     <meta property="og:url" content="https://garygtmd.github.io/tree4MyLittleStone/">
     <meta property="og:image" content="https://garygtmd.github.io/tree4MyLittleStone/assets/og-image.png">
@@ -59,7 +59,6 @@
     <div id="ui-layer">
         <h1>Merry Christmas</h1>
         <audio id="sample-music" loop preload="auto"></audio>
-        <a class="page-link" href="./guoguo.html">果果</a>
     </div>
 
     <div id="webcam-wrapper" hidden>
@@ -94,14 +93,14 @@
             </ul>
             <p class="onboarding-note">
                 点「开始」后会申请摄像头、显示手势预览，并播放音乐。<br>
-                没有摄像头也能看：拖拽旋转、滚轮缩放。<br>
-                右下角「果果」或连续点两下画面，可以去果果页。
+                没有摄像头或看不到手时，点击照片也能放大查看。<br>
+                拖拽旋转、滚轮缩放仍然可用。
             </p>
             <button class="upload-btn onboarding-start" id="onboarding-close" type="button">开始</button>
         </div>
     </div>
 
-    <script type="module" src="js/main.js?v=guide1"></script>
+    <script type="module" src="js/main.js?v=click1"></script>
     <script type="module" src="js/sample-music.js?v=guide1"></script>
 </body>
 </html>

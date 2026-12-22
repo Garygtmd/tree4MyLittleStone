@@ -2,7 +2,7 @@
  * 界面：加载遮罩、上传按钮、首次引导、保存图片、快捷键、状态条。
  */
 import { STATE, treeControlsLocked } from './config.js?v=split2';
-import { handleImageUpload } from './photos.js?v=focus2';
+import { handleImageUpload } from './photos.js?v=click1';
 import { saveImage } from './capture.js?v=split2';
 import { isDemoMode } from './demo.js?v=split2';
 
@@ -37,7 +37,6 @@ export function initUI(onExperienceStart) {
 
     window.addEventListener('keydown', onKeyDown);
     bindWebcamToggle();
-    bindGuoguoEntry();
 
     if (onboardingEl && !isDemoMode()) toggleOnboarding(true);
 }
@@ -78,32 +77,6 @@ function bindWebcamToggle() {
         hidden = false;
     }
     setHidden(hidden);
-}
-
-function bindGuoguoEntry() {
-    const stage = document.getElementById('canvas-container');
-    if (!stage) return;
-
-    let down = null;
-    let lastTap = 0;
-    stage.addEventListener('pointerdown', (e) => {
-        if (e.pointerType === 'mouse' && e.button !== 0) return;
-        down = { x: e.clientX, y: e.clientY, t: performance.now() };
-    });
-    stage.addEventListener('pointerup', (e) => {
-        if (!down) return;
-        const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
-        const dt = performance.now() - down.t;
-        down = null;
-        if (moved > 18 || dt > 500) return;
-        const now = performance.now();
-        if (now - lastTap <= 450) {
-            lastTap = 0;
-            location.href = './guoguo.html';
-            return;
-        }
-        lastTap = now;
-    });
 }
 
 /* ---------- 首次引导 ---------- */

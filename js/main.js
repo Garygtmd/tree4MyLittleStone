@@ -5,9 +5,9 @@ import { CONFIG, STATE, applyQuality, treeControlsLocked } from './config.js?v=s
 import { initScene, composer, controls, mainGroup, clock } from './scene.js?v=split2';
 import { createTree, createDust, updateStar } from './tree.js?v=split2';
 import { createSnow, updateSnow } from './snow.js?v=split2';
-import { initPhotos, loadInitialPhotos, pickPhotoNearestCenter } from './photos.js?v=focus2';
+import { initPhotos, loadInitialPhotos, pickPhotoNearestCenter } from './photos.js?v=click1';
 import { updateParticles } from './particle.js?v=focus2';
-import { initUI, hideLoader, setStatus } from './ui.js?v=guide1';
+import { initUI, hideLoader, setStatus } from './ui.js?v=click1';
 import { initDemo, isDemoMode, updateDemo } from './demo.js?v=split2';
 import { scatterSteer } from './tree-logic.js?v=focus2';
 
@@ -51,7 +51,7 @@ function armGestureStart() {
     setStatus('点教程里的「开始」后才会申请摄像头');
 
     // 先在后台把手势模块拉下来，点击时才能立刻申请摄像头。
-    gesturesReady = import('./gestures.js?v=focus2')
+    gesturesReady = import('./gestures.js?v=click1')
         .then((mod) => {
             mod.prepareGestures().catch((err) => {
                 console.warn('[tree] 手势模型预加载失败', err);

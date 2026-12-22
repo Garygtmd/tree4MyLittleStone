@@ -2,11 +2,12 @@
  * 照片：加载、做成金框拍立得、沿树身螺旋排布。
  */
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=split2';
-import { camera, mainGroup } from './scene.js?v=split2';
+import { CONFIG, STATE, treeControlsLocked } from './config.js?v=split2';
+import { camera, mainGroup, renderer } from './scene.js?v=split2';
 import { Particle, particleSystem } from './particle.js?v=focus2';
 import { createPlaceholderTexture } from './utils.js?v=split2';
 import { fitPhotoSize, photoMaxEdge, pickNearestToCenter } from './tree-logic.js?v=focus2';
+import { isDemoMode } from './demo.js?v=split2';
 
 /**
  * 黄金角。照片沿螺旋排布时只按高度算角度会退化：
@@ -24,19 +25,51 @@ const _worldPos = new THREE.Vector3();
 const _ndc = new THREE.Vector3();
 const _toCamera = new THREE.Vector3();
 const _worldNormal = new THREE.Vector3();
+const _raycaster = new THREE.Raycaster();
+const _pointer = new THREE.Vector2();
+let photoClickBound = false;
 
 // 框体几何/材质共享，每张照片只新建一个平面
 const FRAME_GEO = new THREE.BoxGeometry(1.4, 1.4, 0.05);
 const FRAME_MAT = new THREE.MeshStandardMaterial({
     color: CONFIG.colors.champagneGold,
     metalness: 1.0,
-    roughness: 0.1,
+    roughness: 0.52,
+    envMapIntensity: 0.38,
 });
+
+/** 照片高光先压一档，再交给全场曝光，避免白底图和金框一起过亮。 */
+function createPhotoMaterial(texture) {
+    const material = new THREE.MeshBasicMaterial({
+        map: texture,
+        side: THREE.DoubleSide,
+    });
+    material.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <tonemapping_fragment>',
+            `
+            {
+                vec3 photoColor = gl_FragColor.rgb;
+                float luma = dot(photoColor, vec3(0.2126, 0.7152, 0.0722));
+                float knee = 0.52;
+                float rolled = luma <= knee
+                    ? luma
+                    : knee + (1.0 - knee) * (1.0 - exp(-(luma - knee) * 1.85));
+                gl_FragColor.rgb = photoColor * (rolled / max(luma, 1e-5));
+            }
+            #include <tonemapping_fragment>
+            `
+        );
+    };
+    material.customProgramCacheKey = () => 'photo-highlight-roll-v1';
+    return material;
+}
 
 let layoutQueued = false;
 
 export function initPhotos() {
     mainGroup.add(photoMeshGroup);
+    bindPhotoClick();
 }
 
 export function photoCount() {
@@ -118,7 +151,7 @@ export function addPhotoToScene(texture) {
 
     const photo = new THREE.Mesh(
         new THREE.PlaneGeometry(width, height),
-        new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide })
+        createPhotoMaterial(texture)
     );
     photo.position.z = 0.04;
 
@@ -246,6 +279,59 @@ function fitTexture(texture, maxEdge) {
         texture.userData.sourceImage = image;
         return texture;
     }
+}
+
+/**
+ * 监测不到手时，点击照片飞出展示。
+ * 拖拽旋转不算点击；已经放大时再点空白处回到树上。
+ */
+function bindPhotoClick() {
+    const canvas = renderer?.domElement;
+    if (!canvas || photoClickBound) return;
+    photoClickBound = true;
+
+    let down = null;
+    canvas.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        down = { x: e.clientX, y: e.clientY };
+    });
+    canvas.addEventListener('pointerup', (e) => {
+        if (!down) return;
+        const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+        down = null;
+        if (moved > 10) return;
+        if (STATE.hand.detected || treeControlsLocked() || isDemoMode()) return;
+
+        const onboarding = document.getElementById('onboarding');
+        if (onboarding && !onboarding.hidden) return;
+
+        const rect = canvas.getBoundingClientRect();
+        _pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        _pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        _raycaster.setFromCamera(_pointer, camera);
+
+        const hits = _raycaster.intersectObjects(photoMeshGroup.children, true);
+        const group = hits.length ? findPhotoGroup(hits[0].object) : null;
+        if (group) {
+            STATE.mode = 'FOCUS';
+            STATE.focusTarget = group;
+            ensureFocusTexture(group);
+            return;
+        }
+        if (STATE.mode === 'FOCUS') {
+            STATE.mode = 'TREE';
+            STATE.focusTarget = null;
+        }
+    });
+}
+
+function findPhotoGroup(object) {
+    let current = object;
+    while (current) {
+        if (current.parent === photoMeshGroup) return current;
+        current = current.parent;
+    }
+    return null;
 }
 
 /** 捏合或演示进入看照片时，换成离屏幕中心最近的一张。 */
