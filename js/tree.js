@@ -6,9 +6,9 @@
  * 这是中低端设备能跑满帧的关键。
  */
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=load8';
-import { mainGroup, camera, clock } from './scene.js?v=load8';
-import { Particle, particleSystem, registerInstancedMesh } from './particle.js?v=load8';
+import { CONFIG } from './config.js?v=load9';
+import { mainGroup, camera, clock } from './scene.js?v=load9';
+import { Particle, particleSystem, registerInstancedMesh } from './particle.js?v=load9';
 import { createCaneTexture } from './utils.js?v=split2';
 
 let star = null;
