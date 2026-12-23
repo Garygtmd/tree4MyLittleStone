@@ -12,10 +12,40 @@ function setLoaderText(text) {
     if (el) el.textContent = text;
 }
 
+function setLoaderProgress(ratio) {
+    const fill = document.getElementById('loader-bar-fill');
+    if (!fill) return;
+    const pct = Math.max(0, Math.min(100, Math.round(ratio * 100)));
+    fill.style.width = pct + '%';
+}
+
 function markMusicReady() {
     if (window.__treeMusicReady) return;
     window.__treeMusicReady = true;
     window.dispatchEvent(new Event('tree-music-ready'));
+}
+
+function downloadWithProgress(src) {
+    return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('GET', src);
+        xhr.responseType = 'blob';
+        xhr.onprogress = (event) => {
+            if (!event.lengthComputable || !event.total) return;
+            setLoaderProgress(event.loaded / event.total);
+            setLoaderText('正在准备音乐 ' + Math.round((event.loaded / event.total) * 100) + '%');
+        };
+        xhr.onload = () => {
+            if (xhr.status >= 200 && xhr.status < 300) {
+                setLoaderProgress(1);
+                resolve(xhr.response);
+                return;
+            }
+            reject(new Error('audio http ' + xhr.status));
+        };
+        xhr.onerror = () => reject(new Error('audio network error'));
+        xhr.send();
+    });
 }
 
 if (audio) {
@@ -117,6 +147,7 @@ if (audio) {
         if (isTreePage) {
             window.addEventListener('tree-experience-start', onExperienceStart);
             setLoaderText('正在准备音乐');
+            setLoaderProgress(0);
         } else {
             armUnlock();
         }
@@ -128,9 +159,7 @@ if (audio) {
         }
 
         try {
-            const res = await fetch(src, { cache: 'force-cache' });
-            if (!res.ok) throw new Error('audio http ' + res.status);
-            const blob = await res.blob();
+            const blob = await downloadWithProgress(src);
             objectUrl = URL.createObjectURL(blob);
             audio.src = objectUrl;
         } catch (err) {

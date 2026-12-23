@@ -3,7 +3,7 @@
  */
 import * as THREE from 'three';
 import { CONFIG } from './config.js?v=split2';
-import { scene, clock } from './scene.js?v=split2';
+import { scene, clock } from './scene.js?v=load2';
 import { createSnowflakeTexture } from './utils.js?v=split2';
 
 const AREA = { x: 100, y: 60, z: 60 };

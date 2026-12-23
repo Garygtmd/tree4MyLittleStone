@@ -7,8 +7,8 @@
  */
 import * as THREE from 'three';
 import { CONFIG } from './config.js?v=split2';
-import { mainGroup, camera, clock } from './scene.js?v=split2';
-import { Particle, particleSystem, registerInstancedMesh } from './particle.js?v=focus2';
+import { mainGroup, camera, clock } from './scene.js?v=load2';
+import { Particle, particleSystem, registerInstancedMesh } from './particle.js?v=load2';
 import { createCaneTexture } from './utils.js?v=split2';
 
 let star = null;
@@ -31,9 +31,9 @@ export function createTree() {
     const mat = {
         gold: new THREE.MeshStandardMaterial({
             color: CONFIG.colors.champagneGold,
-            metalness: 1.0, roughness: 0.1,
-            envMapIntensity: 2.0,
-            emissive: 0x443300, emissiveIntensity: 0.3,
+            metalness: 1.0, roughness: 0.24,
+            envMapIntensity: 1.15,
+            emissive: 0x443300, emissiveIntensity: 0.12,
         }),
         green: new THREE.MeshStandardMaterial({
             color: CONFIG.colors.deepGreen,
@@ -144,8 +144,9 @@ function createStar() {
 
     const material = new THREE.MeshStandardMaterial({
         color: 0xffdd88,
-        emissive: 0xffaa00, emissiveIntensity: 1.0,
-        metalness: 1.0, roughness: 0,
+        emissive: 0x664400, emissiveIntensity: 0.22,
+        metalness: 1.0, roughness: 0.28,
+        envMapIntensity: 0.85,
     });
 
     const star = new THREE.Mesh(geometry, material);

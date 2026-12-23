@@ -3,10 +3,10 @@
  */
 import * as THREE from 'three';
 import { CONFIG, STATE, treeControlsLocked } from './config.js?v=split2';
-import { camera, mainGroup, renderer } from './scene.js?v=split2';
-import { Particle, particleSystem } from './particle.js?v=focus2';
+import { camera, mainGroup, renderer } from './scene.js?v=load2';
+import { Particle, particleSystem } from './particle.js?v=load2';
 import { createPlaceholderTexture } from './utils.js?v=split2';
-import { fitPhotoSize, photoMaxEdge, pickNearestToCenter } from './tree-logic.js?v=focus2';
+import { fitPhotoSize, photoMaxEdge, pickNearestToCenter } from './tree-logic.js?v=load2';
 import { isDemoMode } from './demo.js?v=split2';
 
 /**
@@ -20,7 +20,8 @@ const photoMeshGroup = new THREE.Group();
 const textureLoader = new THREE.TextureLoader();
 const PHOTO_LONG_EDGE = 1.2;
 const PHOTO_TREE_SCALE = 2.0;
-const FOCUS_MAX_EDGE = 1280;
+const FOCUS_MAX_EDGE = 2560;
+const LIGHT_MAX_EDGE = 2560;
 const _worldPos = new THREE.Vector3();
 const _ndc = new THREE.Vector3();
 const _toCamera = new THREE.Vector3();
@@ -34,8 +35,8 @@ const FRAME_GEO = new THREE.BoxGeometry(1.4, 1.4, 0.05);
 const FRAME_MAT = new THREE.MeshStandardMaterial({
     color: CONFIG.colors.champagneGold,
     metalness: 1.0,
-    roughness: 0.52,
-    envMapIntensity: 0.38,
+    roughness: 0.28,
+    envMapIntensity: 1.05,
 });
 
 /** 照片高光先压一档，再交给全场曝光，避免白底图和金框一起过亮。 */
@@ -51,17 +52,17 @@ function createPhotoMaterial(texture) {
             {
                 vec3 photoColor = gl_FragColor.rgb;
                 float luma = dot(photoColor, vec3(0.2126, 0.7152, 0.0722));
-                float knee = 0.52;
+                float knee = 0.40;
                 float rolled = luma <= knee
                     ? luma
-                    : knee + (1.0 - knee) * (1.0 - exp(-(luma - knee) * 1.85));
+                    : knee + (1.0 - knee) * (1.0 - exp(-(luma - knee) * 2.35));
                 gl_FragColor.rgb = photoColor * (rolled / max(luma, 1e-5));
             }
             #include <tonemapping_fragment>
             `
         );
     };
-    material.customProgramCacheKey = () => 'photo-highlight-roll-v1';
+    material.customProgramCacheKey = () => 'photo-highlight-roll-v2';
     return material;
 }
 
@@ -106,6 +107,7 @@ export async function loadInitialPhotos() {
             setLoaderText(`照片 ${i + 1}/${local.length}`);
             await loadTreePhoto(local[i]);
         }
+        upgradePhotosInBackground();
     } else {
         for (const url of CONFIG.preload.fallbackImages) {
             await loadPhoto(url);
@@ -125,6 +127,40 @@ async function loadTreePhoto(name) {
     const thumbOk = await loadPhoto(`./images/thumbs/${name}`, name);
     if (thumbOk) return true;
     return loadPhoto(`./images/${name}`, name);
+}
+
+function upgradePhotosInBackground() {
+    const groups = photoMeshGroup.children.slice();
+    groups.forEach((group) => {
+        upgradePhotoTexture(group);
+    });
+}
+
+function upgradePhotoTexture(group) {
+    const fileName = group.userData.photoFile;
+    if (!fileName || group.userData.lightLoaded || group.userData.lightLoading) return;
+    group.userData.lightLoading = true;
+    textureLoader.load(
+        `./images/${fileName}`,
+        (texture) => {
+            const fitted = fitTexture(texture, LIGHT_MAX_EDGE);
+            const photo = group.userData.photoMesh;
+            if (!photo) return;
+            const prev = photo.material.map;
+            photo.material.map = fitted;
+            photo.material.needsUpdate = true;
+            if (prev && prev !== fitted) prev.dispose();
+            group.userData.sourceImage = fitted.userData.sourceImage || fitted.image || null;
+            group.userData.textureEdge = Math.max(fitted.image?.width || 0, fitted.image?.height || 0);
+            group.userData.lightLoaded = true;
+            group.userData.lightLoading = false;
+            group.userData.focusLoading = false;
+        },
+        undefined,
+        () => {
+            group.userData.lightLoading = false;
+        }
+    );
 }
 
 async function readManifest() {
@@ -372,14 +408,26 @@ export function pickPhotoNearestCenter() {
         _ndc.copy(_worldPos).project(camera);
         p.mesh.getWorldDirection(_worldNormal);
         _toCamera.copy(camera.position).sub(_worldPos).normalize();
+        const depth = camera.position.distanceTo(_worldPos);
         return {
             mesh: p.mesh,
             x: _ndc.x,
             y: _ndc.y,
+            depth,
             onScreen: Math.abs(_ndc.x) <= 1.2 && Math.abs(_ndc.y) <= 1.2 && _ndc.z < 1,
             facing: _worldNormal.dot(_toCamera) > 0.05,
+            near: false,
         };
     });
+
+    if (candidates.length) {
+        const nearestDepth = Math.min(...candidates.map((item) => item.depth));
+        const farDepth = Math.max(...candidates.map((item) => item.depth));
+        const midDepth = (nearestDepth + farDepth) / 2;
+        candidates.forEach((item) => {
+            item.near = item.facing && item.depth <= midDepth + 0.35;
+        });
+    }
 
     const best = pickNearestToCenter(candidates);
     if (best) ensureFocusTexture(best.mesh);
@@ -415,6 +463,10 @@ function applyFocusTexture(group, source) {
 
 function ensureFocusTexture(group) {
     const fileName = group.userData.photoFile;
+    if (fileName && group.userData.lightLoaded) {
+        applyFocusTexture(group, group.userData.sourceImage);
+        return;
+    }
     if (fileName && !group.userData.focusLoading) {
         group.userData.focusLoading = true;
         textureLoader.load(

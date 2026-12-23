@@ -17,27 +17,14 @@
     <meta name="twitter:card" content="summary_large_image">
 
     <link rel="preload" href="./audio/theme.m4a" as="fetch" crossorigin>
-    <link rel="stylesheet" href="css/style.css?v=load1">
-
-    <!--
-      原项目从 cdn.jsdelivr.net 加载。这台机器连这个主机会被重置，模块进不来，树就起不来。
-      换成 jsDelivr 的 fastly 主机，仍是 three@0.160.0 和 @mediapipe/tasks-vision@0.10.3，仍是 importmap，没有换框架。
-    -->
-    <script type="importmap">
-    {
-        "imports": {
-            "three": "https://fastly.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-            "three/addons/": "https://fastly.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-            "@mediapipe/tasks-vision": "https://fastly.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/+esm"
-        }
-    }
-    </script>
+    <link rel="stylesheet" href="css/style.css?v=load2">
 </head>
 <body data-page="tree">
 
     <div id="loader">
         <div class="spinner"></div>
         <div class="loader-text">正在准备音乐</div>
+        <div class="loader-bar" aria-hidden="true"><div class="loader-bar-fill" id="loader-bar-fill"></div></div>
     </div>
     <!-- 模块脚本失败时也要关掉转圈。这段不依赖 importmap。 -->
     <script>
@@ -98,7 +85,6 @@
         </div>
     </div>
 
-    <script type="module" src="js/main.js?v=load1"></script>
-    <script type="module" src="js/sample-music.js?v=load1"></script>
+    <script src="js/boot.js?v=load3"></script>
 </body>
 </html>

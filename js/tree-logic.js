@@ -62,8 +62,9 @@ export function focusPhotoLayout({
 export function pickNearestToCenter(candidates) {
     if (!candidates || !candidates.length) return null;
 
+    const near = candidates.filter((item) => item.near && item.onScreen);
     const facing = candidates.filter((item) => item.onScreen && item.facing);
-    const pool = facing.length ? facing : candidates;
+    const pool = near.length ? near : (facing.length ? facing : candidates);
 
     let best = pool[0];
     let bestD = best.x * best.x + best.y * best.y;
@@ -78,15 +79,16 @@ export function pickNearestToCenter(candidates) {
     return best;
 }
 
-export function scatterSteer(handX, handY, deadzone = 0.16) {
+export function scatterSteer(handX, handY, deadzone = 0.12) {
     return { x: axisSteer(handX, deadzone), y: axisSteer(handY, deadzone) };
 }
 
 function axisSteer(value, deadzone) {
     const mag = Math.abs(value);
     if (mag <= deadzone) return 0;
+    // 中间区按线性加速；靠近边缘后仍线性升到展示速度上限。
     const t = Math.min(1, (mag - deadzone) / Math.max(1e-6, 1 - deadzone));
-    return Math.sign(value) * t * t;
+    return Math.sign(value) * t;
 }
 
 export function shouldDetectGesture(now, lastDetectAt, intervalMs) {

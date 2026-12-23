@@ -44,7 +44,7 @@ export function initScene() {
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, CONFIG.render.pixelRatio));
     renderer.toneMapping = THREE.ReinhardToneMapping;
-    renderer.toneMappingExposure = 2.2;
+    renderer.toneMappingExposure = 1.7;
     container.appendChild(renderer.domElement);
 
     mainGroup = new THREE.Group();
@@ -115,9 +115,9 @@ function setupPostProcessing() {
         bloomResolution(),
         1.5, 0.4, 0.85
     );
-    bloomPass.threshold = 0.65;
-    bloomPass.strength = 0.5;
-    bloomPass.radius = 0.4;
+    bloomPass.threshold = 0.82;
+    bloomPass.strength = 0.28;
+    bloomPass.radius = 0.35;
 
     composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));

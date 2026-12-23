@@ -3,9 +3,9 @@
  */
 import * as THREE from 'three';
 import { CONFIG } from './config.js?v=split2';
-import { camera, mainGroup, clock } from './scene.js?v=split2';
+import { camera, mainGroup, clock } from './scene.js?v=load2';
 import { damp } from './utils.js?v=split2';
-import { focusPhotoLayout } from './tree-logic.js?v=focus2';
+import { focusPhotoLayout } from './tree-logic.js?v=load2';
 
 /**
  * 复用的临时对象。
