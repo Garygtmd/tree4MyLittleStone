@@ -79,8 +79,10 @@ export function pickNearestToCenter(candidates) {
     return best;
 }
 
-export function scatterSteer(handX, handY, deadzone = 0.12) {
-    return { x: axisSteer(handX, deadzone), y: axisSteer(handY, deadzone) };
+export function scatterSteer(handX, handY, deadzoneX = 0.12, deadzoneY = 0.06) {
+    // 纵向画面行程更短，先放大再进死区，抬手就能把偏上或偏下的照片移到中间。
+    const boostedY = Math.max(-1.7, Math.min(1.7, handY * 1.6));
+    return { x: axisSteer(handX, deadzoneX), y: axisSteer(boostedY, deadzoneY) };
 }
 
 function axisSteer(value, deadzone) {
