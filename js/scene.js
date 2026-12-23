@@ -11,7 +11,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-import { CONFIG, STATE } from './config.js?v=load7';
+import { CONFIG, STATE } from './config.js?v=load8';
 
 export let scene;
 export let camera;
@@ -29,7 +29,7 @@ export function initScene() {
 
     scene = new THREE.Scene();
     scene.background = new THREE.Color(CONFIG.colors.bg);
-    scene.fog = new THREE.FogExp2(CONFIG.colors.fog, 0.015);
+    scene.fog = new THREE.FogExp2(CONFIG.colors.fog, 0.011);
 
     camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1000);
     camera.position.set(0, 2, CONFIG.camera.z);
@@ -44,7 +44,7 @@ export function initScene() {
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, CONFIG.render.pixelRatio));
     renderer.toneMapping = THREE.ReinhardToneMapping;
-    renderer.toneMappingExposure = 1.7;
+    renderer.toneMappingExposure = 1.9;
     container.appendChild(renderer.domElement);
 
     mainGroup = new THREE.Group();
@@ -66,8 +66,9 @@ function setupEnvironment() {
 
 function setupLights() {
     scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+    scene.add(new THREE.HemisphereLight(0xffe6c2, 0x1a2433, 0.48));
 
-    const innerLight = new THREE.PointLight(0xffaa00, 2, 20);
+    const innerLight = new THREE.PointLight(0xffaa00, 2, 28);
     innerLight.position.set(0, 5, 0);
     mainGroup.add(innerLight);
 
@@ -82,7 +83,7 @@ function setupLights() {
     spotBlue.position.set(-30, 20, -30);
     scene.add(spotBlue);
 
-    const fill = new THREE.DirectionalLight(0xffeebb, 0.8);
+    const fill = new THREE.DirectionalLight(0xffeebb, 1.05);
     fill.position.set(0, 0, 50);
     scene.add(fill);
 }

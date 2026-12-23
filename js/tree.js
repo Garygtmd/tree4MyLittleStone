@@ -6,9 +6,9 @@
  * 这是中低端设备能跑满帧的关键。
  */
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=load7';
-import { mainGroup, camera, clock } from './scene.js?v=load7';
-import { Particle, particleSystem, registerInstancedMesh } from './particle.js?v=load7';
+import { CONFIG } from './config.js?v=load8';
+import { mainGroup, camera, clock } from './scene.js?v=load8';
+import { Particle, particleSystem, registerInstancedMesh } from './particle.js?v=load8';
 import { createCaneTexture } from './utils.js?v=split2';
 
 let star = null;
@@ -33,12 +33,12 @@ export function createTree() {
             color: CONFIG.colors.champagneGold,
             metalness: 1.0, roughness: 0.24,
             envMapIntensity: 1.15,
-            emissive: 0x443300, emissiveIntensity: 0.12,
+            emissive: 0x443300, emissiveIntensity: 0.20,
         }),
         green: new THREE.MeshStandardMaterial({
             color: CONFIG.colors.deepGreen,
             metalness: 0.2, roughness: 0.8,
-            emissive: 0x002200, emissiveIntensity: 0.2,
+            emissive: 0x002200, emissiveIntensity: 0.26,
         }),
         red: new THREE.MeshPhysicalMaterial({
             color: CONFIG.colors.accentRed,

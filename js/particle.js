@@ -2,10 +2,10 @@
  * 单个粒子的行为：在「树形」「散开」「聚焦」三种目标位置之间插值。
  */
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=load7';
-import { camera, mainGroup, clock } from './scene.js?v=load7';
+import { CONFIG } from './config.js?v=load8';
+import { camera, mainGroup, clock } from './scene.js?v=load8';
 import { damp } from './utils.js?v=split2';
-import { focusPhotoLayout } from './tree-logic.js?v=load7';
+import { focusPhotoLayout } from './tree-logic.js?v=load8';
 
 /**
  * 复用的临时对象。
