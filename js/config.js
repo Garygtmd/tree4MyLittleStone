@@ -34,7 +34,7 @@ export const CONFIG = {
     },
 
     camera: {
-        z: 50,
+        z: 64,
         minDistance: 15,
         maxDistance: 120,
     },

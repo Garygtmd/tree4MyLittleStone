@@ -1,9 +1,9 @@
 /**
  * 界面：加载遮罩、上传按钮、首次引导、保存图片、快捷键、状态条。
  */
-import { STATE, treeControlsLocked } from './config.js?v=split2';
-import { handleImageUpload } from './photos.js?v=load2';
-import { saveImage } from './capture.js?v=load2';
+import { STATE, treeControlsLocked } from './config.js?v=load4';
+import { handleImageUpload } from './photos.js?v=load4';
+import { saveImage } from './capture.js?v=load4';
 import { isDemoMode } from './demo.js?v=split2';
 
 let statusEl = null;

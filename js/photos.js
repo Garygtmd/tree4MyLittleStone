@@ -2,11 +2,11 @@
  * 照片：加载、做成金框拍立得、沿树身螺旋排布。
  */
 import * as THREE from 'three';
-import { CONFIG, STATE, treeControlsLocked } from './config.js?v=split2';
-import { camera, mainGroup, renderer } from './scene.js?v=load2';
-import { Particle, particleSystem } from './particle.js?v=load2';
+import { CONFIG, STATE, treeControlsLocked } from './config.js?v=load4';
+import { camera, mainGroup, renderer } from './scene.js?v=load4';
+import { Particle, particleSystem } from './particle.js?v=load4';
 import { createPlaceholderTexture } from './utils.js?v=split2';
-import { fitPhotoSize, photoMaxEdge, pickNearestToCenter } from './tree-logic.js?v=load2';
+import { fitPhotoSize, photoMaxEdge, pickNearestToCenter } from './tree-logic.js?v=load4';
 import { isDemoMode } from './demo.js?v=split2';
 
 /**
@@ -33,10 +33,10 @@ let photoClickBound = false;
 // 框体几何/材质共享，每张照片只新建一个平面
 const FRAME_GEO = new THREE.BoxGeometry(1.4, 1.4, 0.05);
 const FRAME_MAT = new THREE.MeshStandardMaterial({
-    color: CONFIG.colors.champagneGold,
+    color: 0xf0c85a,
     metalness: 1.0,
-    roughness: 0.28,
-    envMapIntensity: 1.05,
+    roughness: 0.42,
+    envMapIntensity: 0.62,
 });
 
 /** 照片高光先压一档，再交给全场曝光，避免白底图和金框一起过亮。 */
