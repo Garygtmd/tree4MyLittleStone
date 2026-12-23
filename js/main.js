@@ -2,15 +2,15 @@
  * 入口：按顺序搭好场景，先跑起渲染循环，再去后台加载手势模型。
  */
 import * as THREE from 'three';
-import { CONFIG, STATE, applyQuality, treeControlsLocked } from './config.js?v=load4';
-import { initScene, composer, controls, mainGroup, clock, camera } from './scene.js?v=load4';
-import { createTree, createDust, updateStar } from './tree.js?v=load4';
-import { createSnow, updateSnow } from './snow.js?v=load4';
-import { initPhotos, loadInitialPhotos, pickPhotoNearestCenter } from './photos.js?v=load4';
-import { updateParticles } from './particle.js?v=load4';
-import { initUI, hideLoader, setStatus } from './ui.js?v=load4';
+import { CONFIG, STATE, applyQuality, treeControlsLocked } from './config.js?v=load5';
+import { initScene, composer, controls, mainGroup, clock, camera } from './scene.js?v=load5';
+import { createTree, createDust, updateStar } from './tree.js?v=load5';
+import { createSnow, updateSnow } from './snow.js?v=load5';
+import { initPhotos, loadInitialPhotos, pickPhotoNearestCenter } from './photos.js?v=load5';
+import { updateParticles } from './particle.js?v=load5';
+import { initUI, hideLoader, setStatus } from './ui.js?v=load5';
 import { initDemo, isDemoMode, updateDemo } from './demo.js?v=split2';
-import { scatterSteer } from './tree-logic.js?v=load4';
+import { scatterSteer } from './tree-logic.js?v=load5';
 
 function boot() {
     try {
@@ -84,7 +84,7 @@ function startExperience() {
     if (btn) btn.disabled = true;
     setStatus('正在开启摄像头…');
 
-    const ready = gesturesReady || import('./gestures.js?v=load4')
+    const ready = gesturesReady || import('./gestures.js?v=load5')
         .then((mod) => {
             mod.prepareGestures().catch((err) => {
                 console.warn('[tree] 手势模型加载失败', err);
@@ -156,50 +156,41 @@ function syncTreeControls() {
     if (locked) STATE.userControllingCamera = false;
 }
 
-const _yawAxis = new THREE.Vector3(0, 1, 0);
-const _pitchAxis = new THREE.Vector3();
-const _camDir = new THREE.Vector3();
-let scatterPitch = 0;
-let scatterActive = false;
+const _orbitOffset = new THREE.Vector3();
+const _orbitSpherical = new THREE.Spherical();
 
-/** 手势散开时由手的位置驱动旋转，否则缓慢自转。 */
+function orbitCameraByGesture(yawDelta, pitchDelta) {
+    _orbitOffset.copy(camera.position).sub(controls.target);
+    _orbitSpherical.setFromVector3(_orbitOffset);
+    _orbitSpherical.theta -= yawDelta;
+    _orbitSpherical.phi = Math.max(
+        controls.minPolarAngle,
+        Math.min(controls.maxPolarAngle, _orbitSpherical.phi + pitchDelta)
+    );
+    _orbitSpherical.makeSafe();
+    _orbitOffset.setFromSpherical(_orbitSpherical);
+    camera.position.copy(controls.target).add(_orbitOffset);
+    camera.lookAt(controls.target);
+}
+
+/** 手势散开时由手的位置驱动旋转，否则缓慢自转。树始终直立，只绕竖直轴转。 */
 function updateRotation(dt) {
-    if (!treeControlsLocked() && STATE.mode === 'SCATTER' && STATE.hand.detected) {
-        // 球面滚动：中间线性慢转，边缘更容易进入展示速度，最快也不至于翻到看不清。
-        const steer = scatterSteer(STATE.hand.x, STATE.hand.y);
-        mainGroup.rotateOnWorldAxis(_yawAxis, steer.x * 0.85 * dt);
-        camera.getWorldDirection(_camDir);
-        _pitchAxis.crossVectors(_camDir, _yawAxis);
-        if (_pitchAxis.lengthSq() > 1e-6) {
-            _pitchAxis.normalize();
-            const nextPitch = Math.max(-0.85, Math.min(0.85, scatterPitch + (-steer.y * 0.42 * dt)));
-            const applied = nextPitch - scatterPitch;
-            scatterPitch = nextPitch;
-            mainGroup.rotateOnWorldAxis(_pitchAxis, applied);
-        }
-        scatterActive = true;
-        STATE.rotation.x = mainGroup.rotation.x;
-        STATE.rotation.y = mainGroup.rotation.y;
-        return;
-    }
+    STATE.rotation.x = 0;
 
-    if (scatterActive) {
-        scatterActive = false;
-        scatterPitch = mainGroup.rotation.x;
-        STATE.rotation.x = mainGroup.rotation.x;
-        STATE.rotation.y = mainGroup.rotation.y;
+    if (!treeControlsLocked() && STATE.mode === 'SCATTER' && STATE.hand.detected) {
+        // 左右转镜头，上下改镜头高度；树不再被俯仰，避免轴歪和上下颠倒。
+        const steer = scatterSteer(STATE.hand.x, STATE.hand.y);
+        orbitCameraByGesture(steer.x * 0.85 * dt, steer.y * 0.42 * dt);
+        mainGroup.rotation.set(0, STATE.rotation.y, 0);
+        return;
     }
 
     if (!STATE.userControllingCamera) {
         const spin = STATE.mode === 'TREE' ? 0.3 : 0.1;
         STATE.rotation.y += spin * dt;
-        if (STATE.mode === 'TREE') {
-            STATE.rotation.x += (0 - STATE.rotation.x) * 2.0 * dt;
-        }
     }
 
-    mainGroup.rotation.y = STATE.rotation.y;
-    mainGroup.rotation.x = STATE.rotation.x;
+    mainGroup.rotation.set(0, STATE.rotation.y, 0);
 }
 
 boot();

@@ -2,10 +2,10 @@
  * 单个粒子的行为：在「树形」「散开」「聚焦」三种目标位置之间插值。
  */
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=load4';
-import { camera, mainGroup, clock } from './scene.js?v=load4';
+import { CONFIG } from './config.js?v=load5';
+import { camera, mainGroup, clock } from './scene.js?v=load5';
 import { damp } from './utils.js?v=split2';
-import { focusPhotoLayout } from './tree-logic.js?v=load4';
+import { focusPhotoLayout } from './tree-logic.js?v=load5';
 
 /**
  * 复用的临时对象。
@@ -16,6 +16,8 @@ import { focusPhotoLayout } from './tree-logic.js?v=load4';
 const _tmpScale = new THREE.Vector3();
 const _invMatrix = new THREE.Matrix4();
 const _focusForward = new THREE.Vector3();
+const _focusCurrent = new THREE.Quaternion();
+const _focusTarget = new THREE.Quaternion();
 
 /** FOCUS 模式下被选中照片飞到的位置（世界坐标）。每帧按当前镜头重算。 */
 const FOCUS_WORLD_POS = new THREE.Vector3(0, 2, 35);
@@ -145,9 +147,13 @@ export class Particle {
         }
 
         if (mode === 'SCATTER') {
-            this.mesh.rotation.x += this.spinSpeed.x * dt;
-            this.mesh.rotation.y += this.spinSpeed.y * dt;
-            this.mesh.rotation.z += this.spinSpeed.z * dt;
+            if (this.type === 'PHOTO') {
+                this.mesh.rotation.y += this.spinSpeed.y * 0.18 * dt;
+            } else {
+                this.mesh.rotation.x += this.spinSpeed.x * dt;
+                this.mesh.rotation.y += this.spinSpeed.y * dt;
+                this.mesh.rotation.z += this.spinSpeed.z * dt;
+            }
         } else if (mode === 'TREE') {
             if (this.type === 'PHOTO') {
                 this.mesh.lookAt(0, this.mesh.position.y, 0);
@@ -160,7 +166,13 @@ export class Particle {
             }
         }
 
-        if (isFocused) this.mesh.lookAt(camera.position);
+        if (isFocused) {
+            _focusCurrent.copy(this.mesh.quaternion);
+            this.mesh.lookAt(camera.position);
+            _focusTarget.copy(this.mesh.quaternion);
+            this.mesh.quaternion.copy(_focusCurrent);
+            this.mesh.quaternion.slerp(_focusTarget, damp(5.0, dt));
+        }
 
         this.mesh.scale.lerp(_tmpScale.setScalar(this.targetScale(mode, isFocused)), damp(4, dt));
 
