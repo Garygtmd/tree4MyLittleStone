@@ -2,11 +2,11 @@
  * 照片：加载、做成金框拍立得、沿树身螺旋排布。
  */
 import * as THREE from 'three';
-import { CONFIG, STATE, treeControlsLocked } from './config.js?v=load6';
-import { camera, mainGroup, renderer } from './scene.js?v=load6';
-import { Particle, particleSystem } from './particle.js?v=load6';
+import { CONFIG, STATE, treeControlsLocked } from './config.js?v=load7';
+import { camera, mainGroup, renderer } from './scene.js?v=load7';
+import { Particle, particleSystem } from './particle.js?v=load7';
 import { createPlaceholderTexture } from './utils.js?v=split2';
-import { fitPhotoSize, photoMaxEdge, pickNearestToCenter } from './tree-logic.js?v=load6';
+import { fitPhotoSize, photoMaxEdge, pickNearestToCenter } from './tree-logic.js?v=load7';
 import { isDemoMode } from './demo.js?v=split2';
 
 /**

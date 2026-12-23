@@ -2,15 +2,15 @@
  * 入口：按顺序搭好场景，先跑起渲染循环，再去后台加载手势模型。
  */
 import * as THREE from 'three';
-import { CONFIG, STATE, applyQuality, treeControlsLocked } from './config.js?v=load6';
-import { initScene, composer, controls, mainGroup, clock, camera } from './scene.js?v=load6';
-import { createTree, createDust, updateStar } from './tree.js?v=load6';
-import { createSnow, updateSnow } from './snow.js?v=load6';
-import { initPhotos, loadInitialPhotos, pickPhotoNearestCenter } from './photos.js?v=load6';
-import { updateParticles } from './particle.js?v=load6';
-import { initUI, hideLoader, setStatus } from './ui.js?v=load6';
+import { CONFIG, STATE, applyQuality, treeControlsLocked } from './config.js?v=load7';
+import { initScene, composer, controls, mainGroup, clock, camera } from './scene.js?v=load7';
+import { createTree, createDust, updateStar } from './tree.js?v=load7';
+import { createSnow, updateSnow } from './snow.js?v=load7';
+import { initPhotos, loadInitialPhotos, pickPhotoNearestCenter } from './photos.js?v=load7';
+import { updateParticles } from './particle.js?v=load7';
+import { initUI, hideLoader, setStatus } from './ui.js?v=load7';
 import { initDemo, isDemoMode, updateDemo } from './demo.js?v=split2';
-import { scatterSteer } from './tree-logic.js?v=load6';
+import { scatterSteer } from './tree-logic.js?v=load7';
 
 function boot() {
     try {
@@ -84,7 +84,7 @@ function startExperience() {
     if (btn) btn.disabled = true;
     setStatus('正在开启摄像头…');
 
-    const ready = gesturesReady || import('./gestures.js?v=load6')
+    const ready = gesturesReady || import('./gestures.js?v=load7')
         .then((mod) => {
             mod.prepareGestures().catch((err) => {
                 console.warn('[tree] 手势模型加载失败', err);
