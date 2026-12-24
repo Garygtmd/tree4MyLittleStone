@@ -106,24 +106,39 @@ if (audio) {
     }
 
     function waitUntilFullyLoaded() {
-        if (audio.readyState >= HTMLMediaElement.HAVE_ENOUGH_DATA) {
+        if (audio.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
             return Promise.resolve();
         }
         return new Promise((resolve, reject) => {
-            const onReady = () => {
+            let settled = false;
+            let timer = null;
+            const finish = (fn, arg) => {
+                if (settled) return;
+                settled = true;
                 cleanup();
-                resolve();
+                fn(arg);
             };
-            const onError = () => {
-                cleanup();
-                reject(audio.error || new Error('audio load failed'));
-            };
+            const onReady = () => finish(resolve);
+            const onError = () => finish(reject, audio.error || new Error('audio load failed'));
             const cleanup = () => {
                 audio.removeEventListener('canplaythrough', onReady);
+                audio.removeEventListener('canplay', onReady);
+                audio.removeEventListener('loadeddata', onReady);
                 audio.removeEventListener('error', onError);
+                clearTimeout(timer);
             };
-            audio.addEventListener('canplaythrough', onReady, { once: true });
-            audio.addEventListener('error', onError, { once: true });
+            audio.addEventListener('canplaythrough', onReady);
+            audio.addEventListener('canplay', onReady);
+            audio.addEventListener('loadeddata', onReady);
+            audio.addEventListener('error', onError);
+            if (audio.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+                finish(resolve);
+                return;
+            }
+            timer = setTimeout(() => {
+                // 文件已经下载完。解码事件如果错过，也不要一直卡住开始按钮。
+                finish(resolve);
+            }, 12000);
         });
     }
 
@@ -167,6 +182,7 @@ if (audio) {
             audio.src = src;
         }
 
+        setLoaderText('正在解码音乐');
         audio.load();
         try {
             await waitUntilFullyLoaded();

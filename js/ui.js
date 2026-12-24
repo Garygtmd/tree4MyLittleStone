@@ -1,9 +1,9 @@
 /**
  * 界面：加载遮罩、上传按钮、首次引导、保存图片、快捷键、状态条。
  */
-import { STATE, treeControlsLocked } from './config.js?v=load9';
-import { handleImageUpload } from './photos.js?v=load9';
-import { saveImage } from './capture.js?v=load9';
+import { STATE, treeControlsLocked } from './config.js?v=load10';
+import { handleImageUpload } from './photos.js?v=load10';
+import { saveImage } from './capture.js?v=load10';
 import { isDemoMode } from './demo.js?v=split2';
 
 let statusEl = null;
@@ -30,6 +30,15 @@ export function initUI(onExperienceStart) {
     if (onboardingClose) {
         setStartReady(!!window.__treeMusicReady);
         window.addEventListener('tree-music-ready', () => setStartReady(true));
+        const readyPoll = setInterval(() => {
+            if (!window.__treeMusicReady) return;
+            setStartReady(true);
+            clearInterval(readyPoll);
+        }, 300);
+        setTimeout(() => {
+            setStartReady(true);
+            clearInterval(readyPoll);
+        }, 45000);
         onboardingClose.addEventListener('click', () => {
             if (onboardingClose.disabled) return;
             // 先走开始回调：摄像头和音乐都必须在这次点击里同步发起。

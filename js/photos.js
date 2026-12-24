@@ -2,11 +2,11 @@
  * 照片：加载、做成金框拍立得、沿树身螺旋排布。
  */
 import * as THREE from 'three';
-import { CONFIG, STATE, treeControlsLocked } from './config.js?v=load9';
-import { camera, mainGroup, renderer } from './scene.js?v=load9';
-import { Particle, particleSystem } from './particle.js?v=load9';
+import { CONFIG, STATE, treeControlsLocked } from './config.js?v=load10';
+import { camera, mainGroup, renderer } from './scene.js?v=load10';
+import { Particle, particleSystem } from './particle.js?v=load10';
 import { createPlaceholderTexture } from './utils.js?v=split2';
-import { fitPhotoSize, photoMaxEdge, pickNearestToCenter } from './tree-logic.js?v=load9';
+import { fitPhotoSize, photoMaxEdge, pickNearestToCenter } from './tree-logic.js?v=load10';
 import { isDemoMode } from './demo.js?v=split2';
 
 /**
@@ -96,7 +96,7 @@ function waitForMusicReady() {
     return new Promise((resolve) => {
         const done = () => resolve();
         window.addEventListener('tree-music-ready', done, { once: true });
-        setTimeout(done, 20000);
+        setTimeout(done, 45000);
     });
 }
 

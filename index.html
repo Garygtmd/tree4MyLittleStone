@@ -17,7 +17,7 @@
     <meta name="twitter:card" content="summary_large_image">
 
     <link rel="preload" href="./audio/theme.m4a" as="fetch" crossorigin>
-    <link rel="stylesheet" href="css/style.css?v=load9">
+    <link rel="stylesheet" href="css/style.css?v=load10">
 </head>
 <body data-page="tree">
 
@@ -29,6 +29,7 @@
     <!-- 模块脚本失败时也要关掉转圈。这段不依赖 importmap。 -->
     <script>
         setTimeout(function () {
+            if (window.__treeBootStarted) return;
             var loader = document.getElementById('loader');
             if (!loader) return;
             loader.style.opacity = '0';
@@ -85,6 +86,6 @@
         </div>
     </div>
 
-    <script src="js/boot.js?v=load9"></script>
+    <script src="js/boot.js?v=load10"></script>
 </body>
 </html>

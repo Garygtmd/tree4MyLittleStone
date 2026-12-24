@@ -12,8 +12,8 @@
         }
     };
     var SHIM_URL = 'https://fastly.jsdelivr.net/npm/es-module-shims@1.10.0/dist/es-module-shims.js';
-    var MAIN_SRC = 'js/main.js?v=load9';
-    var MUSIC_SRC = 'js/sample-music.js?v=load9';
+    var MAIN_SRC = 'js/main.js?v=load10';
+    var MUSIC_SRC = 'js/sample-music.js?v=load10';
 
     function setLoaderText(text) {
         var el = document.querySelector('#loader .loader-text');
