@@ -2,15 +2,15 @@
  * 入口：按顺序搭好场景，先跑起渲染循环，再去后台加载手势模型。
  */
 import * as THREE from 'three';
-import { CONFIG, STATE, applyQuality, treeControlsLocked } from './config.js?v=load10';
-import { initScene, composer, controls, mainGroup, clock, camera } from './scene.js?v=load10';
-import { createTree, createDust, updateStar } from './tree.js?v=load10';
-import { createSnow, updateSnow } from './snow.js?v=load10';
-import { initPhotos, loadInitialPhotos, pickPhotoNearestCenter } from './photos.js?v=load10';
-import { updateParticles } from './particle.js?v=load10';
-import { initUI, hideLoader, setStatus } from './ui.js?v=load10';
+import { CONFIG, STATE, applyQuality, treeControlsLocked } from './config.js?v=load11';
+import { initScene, composer, controls, mainGroup, clock, camera } from './scene.js?v=load11';
+import { createTree, createDust, updateStar } from './tree.js?v=load11';
+import { createSnow, updateSnow } from './snow.js?v=load11';
+import { initPhotos, loadInitialPhotos, pickPhotoNearestCenter } from './photos.js?v=load11';
+import { updateParticles } from './particle.js?v=load11';
+import { initUI, hideLoader, setStatus } from './ui.js?v=load11';
 import { initDemo, isDemoMode, updateDemo } from './demo.js?v=split2';
-import { scatterSteer } from './tree-logic.js?v=load10';
+import { scatterSteer } from './tree-logic.js?v=load11';
 
 function boot() {
     window.__treeBootStarted = true;
@@ -85,7 +85,7 @@ function startExperience() {
     if (btn) btn.disabled = true;
     setStatus('正在开启摄像头…');
 
-    const ready = gesturesReady || import('./gestures.js?v=load10')
+    const ready = gesturesReady || import('./gestures.js?v=load11')
         .then((mod) => {
             mod.prepareGestures().catch((err) => {
                 console.warn('[tree] 手势模型加载失败', err);
@@ -151,10 +151,14 @@ function animate() {
 /** 猫在场时锁住拖拽和滚轮，离开后再交回圣诞树。 */
 function syncTreeControls() {
     const locked = treeControlsLocked();
+    const photoFront = STATE.mode === 'FOCUS' && !!STATE.focusTarget;
+    if (!photoFront) STATE.focusZoom = 1;
     controls.enableDamping = !locked;
-    if (controls.enabled === !locked) return;
-    controls.enabled = !locked;
-    if (locked) STATE.userControllingCamera = false;
+    controls.enableZoom = !locked && !photoFront;
+    if (controls.enabled !== !locked) {
+        controls.enabled = !locked;
+        if (locked) STATE.userControllingCamera = false;
+    }
 }
 
 const _orbitOffset = new THREE.Vector3();

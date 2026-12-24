@@ -2,11 +2,11 @@
  * 照片：加载、做成金框拍立得、沿树身螺旋排布。
  */
 import * as THREE from 'three';
-import { CONFIG, STATE, treeControlsLocked } from './config.js?v=load10';
-import { camera, mainGroup, renderer } from './scene.js?v=load10';
-import { Particle, particleSystem } from './particle.js?v=load10';
+import { CONFIG, STATE, treeControlsLocked } from './config.js?v=load11';
+import { camera, mainGroup, renderer } from './scene.js?v=load11';
+import { Particle, particleSystem } from './particle.js?v=load11';
 import { createPlaceholderTexture } from './utils.js?v=split2';
-import { fitPhotoSize, photoMaxEdge, pickNearestToCenter } from './tree-logic.js?v=load10';
+import { fitPhotoSize, photoMaxEdge, pickNearestToCenter } from './tree-logic.js?v=load11';
 import { isDemoMode } from './demo.js?v=split2';
 
 /**
@@ -73,6 +73,7 @@ let layoutQueued = false;
 export function initPhotos() {
     mainGroup.add(photoMeshGroup);
     bindPhotoClick();
+    bindPhotoPinch();
 }
 
 export function photoCount() {
@@ -381,6 +382,7 @@ function bindPhotoClick() {
         if (group) {
             STATE.mode = 'FOCUS';
             STATE.focusTarget = group;
+            STATE.focusZoom = 1;
             ensureFocusTexture(group);
             return;
         }
@@ -389,6 +391,49 @@ function bindPhotoClick() {
             STATE.focusTarget = null;
         }
     });
+}
+
+
+let photoPinchBound = false;
+
+function photoFront() {
+    return STATE.mode === 'FOCUS' && !!STATE.focusTarget;
+}
+
+function touchDistance(touches) {
+    return Math.hypot(
+        touches[0].clientX - touches[1].clientX,
+        touches[0].clientY - touches[1].clientY
+    );
+}
+
+/** 照片已在前台时，双指缩放改照片大小，不再推拉镜头。 */
+function bindPhotoPinch() {
+    const canvas = renderer?.domElement;
+    if (!canvas || photoPinchBound) return;
+    photoPinchBound = true;
+
+    let startDist = 0;
+    let startZoom = 1;
+
+    canvas.addEventListener('touchstart', (e) => {
+        if (!photoFront() || e.touches.length !== 2) return;
+        startDist = touchDistance(e.touches);
+        startZoom = STATE.focusZoom || 1;
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', (e) => {
+        if (!photoFront() || e.touches.length !== 2 || startDist <= 0) return;
+        e.preventDefault();
+        const next = startZoom * (touchDistance(e.touches) / startDist);
+        STATE.focusZoom = Math.max(0.55, Math.min(2.4, next));
+    }, { passive: false });
+
+    const endPinch = (e) => {
+        if (!e.touches || e.touches.length < 2) startDist = 0;
+    };
+    canvas.addEventListener('touchend', endPinch);
+    canvas.addEventListener('touchcancel', endPinch);
 }
 
 function findPhotoGroup(object) {

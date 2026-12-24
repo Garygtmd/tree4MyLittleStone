@@ -68,6 +68,7 @@ export const CONFIG = {
 export const STATE = {
     mode: 'TREE',                  // TREE | SCATTER | FOCUS
     focusTarget: null,
+    focusZoom: 1,
     hand: { detected: false, x: 0, y: 0 },
     rotation: { x: 0, y: 0 },
     userControllingCamera: false,  // 鼠标拖拽期间暂停自转

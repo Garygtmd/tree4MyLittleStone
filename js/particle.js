@@ -2,10 +2,10 @@
  * 单个粒子的行为：在「树形」「散开」「聚焦」三种目标位置之间插值。
  */
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=load10';
-import { camera, mainGroup, clock } from './scene.js?v=load10';
+import { CONFIG, STATE } from './config.js?v=load11';
+import { camera, mainGroup, clock } from './scene.js?v=load11';
 import { damp } from './utils.js?v=split2';
-import { focusPhotoLayout } from './tree-logic.js?v=load10';
+import { focusPhotoLayout } from './tree-logic.js?v=load11';
 
 /**
  * 复用的临时对象。
@@ -189,7 +189,7 @@ export class Particle {
             return this.baseScale * (0.8 + 0.4 * Math.sin(clock.elapsedTime * 4 + this.mesh.id));
         }
         if (mode === 'SCATTER' && this.type === 'PHOTO') return this.baseScale * 1.5;
-        if (mode === 'FOCUS') return isFocused ? focusScale : this.baseScale * 0.8;
+        if (mode === 'FOCUS') return isFocused ? focusScale * (STATE.focusZoom || 1) : this.baseScale * 0.8;
         return this.baseScale;
     }
 }

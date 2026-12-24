@@ -5,10 +5,10 @@
  * 都只会让手势失效，绝不能影响 3D 场景的渲染。
  * MediaPipe 改成动态加载，避免模块失败时整页停在 Loading Memories。
  */
-import { CONFIG, STATE, treeControlsLocked } from './config.js?v=load10';
-import { pickPhotoNearestCenter } from './photos.js?v=load10';
-import { shouldDetectGesture } from './tree-logic.js?v=load10';
-import { setStatus, setDebug } from './ui.js?v=load10';
+import { CONFIG, STATE, treeControlsLocked } from './config.js?v=load11';
+import { pickPhotoNearestCenter } from './photos.js?v=load11';
+import { shouldDetectGesture } from './tree-logic.js?v=load11';
+import { setStatus, setDebug } from './ui.js?v=load11';
 
 // 与 index.html 的 importmap 同一原因：cdn.jsdelivr.net 在这台机器上连不上，wasm 改走 fastly。版本路径不变。
 const WASM_PATH = 'https://fastly.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm';
@@ -219,6 +219,7 @@ function processGestures(result) {
         if (STATE.mode !== 'FOCUS') {
             STATE.mode = 'FOCUS';
             STATE.focusTarget = pickPhotoNearestCenter();
+            STATE.focusZoom = 1;
         }
     } else if (extensionRatio > g.openExtensionRatio) {
         STATE.mode = 'SCATTER';
